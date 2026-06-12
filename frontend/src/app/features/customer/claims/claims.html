@@ -55,33 +55,37 @@
           </tr>
         </thead>
         <tbody>
-          @for (c of claims; track c) {
+            @for (c of claims; track (c.id || $index)) {
             <tr class="border-b border-slate-700/50 hover:bg-slate-700/20">
-              <td class="py-3 pr-4 font-mono text-blue-400">#{{ c.id }}</td>
-              <td class="py-3 pr-4 text-white">{{ c.incident?.incidentType || '—' }}</td>
+              <td class="py-3 pr-4 font-mono text-blue-700 font-bold">#{{ c.id }}</td>
+              <td class="py-3 pr-4 text-slate-800 font-semibold">{{ c.incident?.incidentType || '—' }}</td>
               <td class="py-3 pr-4 text-emerald-400 font-semibold">₹{{ c.claimAmount | number }}</td>
               <td class="py-3 pr-4">
-                <span [ngClass]="getStatusClass(c.status)"
-                class="border text-xs font-semibold px-2 py-1 rounded-full">{{ c.status | uppercase }}</span>
+                    <span [ngClass]="getStatusColor(c.status)"
+                      class="px-3 py-1 rounded-full text-xs font-semibold border uppercase tracking-wider">
+                      {{ (c.status && c.status.trim() ? c.status : 'PENDING').toUpperCase() }}
+                    </span>
               </td>
-              <td class="py-3 pr-4 text-slate-400">{{ c.filedAt | date:'mediumDate' }}</td>
+              <td class="py-3 pr-4 text-slate-400">{{ parseDate(c.filedAt) | date:'mediumDate' }}</td>
               <td class="py-3 pr-4 text-slate-400">{{ c.reviewedBy?.fullName || '—' }}</td>
               <td class="py-3">
-                @if (c.status === 'APPROVED') {
+                @if ((c.status || '').toUpperCase() === 'APPROVED') {
                   <span class="text-emerald-400 block mb-1">Approved</span>
                 }
-                @if (c.status === 'SETTLED') {
+                @if ((c.status || '').toUpperCase() === 'SETTLED') {
                   <div>
                     <span class="text-emerald-400 font-semibold block mb-1 text-xs">Settled: ₹{{ c.settlementAmount | number }}</span>
-                    <button (click)="viewSettlement(c)" class="text-[10px] bg-emerald-900/40 text-emerald-300 hover:bg-emerald-800 transition px-2 py-1 rounded border border-emerald-500/30 whitespace-nowrap">
-                      View Receipt
+                    <button (click)="viewSettlement(c)" [disabled]="receiptLoading"
+                      class="text-[10px] bg-emerald-900/40 text-emerald-300 hover:bg-emerald-800 transition px-2 py-1 rounded border border-emerald-500/30 whitespace-nowrap flex items-center gap-1">
+                      <i *ngIf="receiptLoading && loadingReceiptId === c.id" class="fas fa-circle-notch animate-spin"></i>
+                      {{ receiptLoading && loadingReceiptId === c.id ? 'Loading...' : 'View Receipt' }}
                     </button>
                   </div>
                 }
-                @if (c.status === 'REJECTED') {
+                @if ((c.status || '').toUpperCase() === 'REJECTED') {
                   <span class="text-red-400 text-xs">{{ c.rejectionReason || 'Rejected' }}</span>
                 }
-                @if (c.status === 'PENDING' || c.status === 'UNDER_INVESTIGATION') {
+                @if ((c.status || '').toUpperCase() === 'PENDING' || (c.status || '').toUpperCase() === 'UNDER_INVESTIGATION') {
                   <span class="text-amber-400 text-xs">Under Review</span>
                 }
               </td>
@@ -118,7 +122,7 @@
                 <option [ngValue]="null" disabled>Select a reported incident…</option>
                 @for (inc of myIncidents; track inc) {
                   <option [value]="inc.id">
-                    {{ inc.incidentType }} — ₹{{ inc.estimatedLossAmount | number }} ({{ inc.reportedAt |
+                    {{ inc.incidentType }} — ₹{{ inc.estimatedLossAmount | number }} ({{ parseDate(inc.reportedAt) |
                     date:'shortDate' }})
                   </option>
                 }
@@ -155,12 +159,14 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label class="block text-sm text-slate-300 mb-1.5">Bank Account Number <span class="text-red-400">*</span></label>
-                  <input type="text" [(ngModel)]="claimData.bankAccountNumber" placeholder="For settlement payout"
+                  <input type="text" [(ngModel)]="claimData.bankAccountNumber" placeholder="9-18 digits"
+                    pattern="[0-9]{9,18}"
                     class="w-full bg-slate-700 border border-slate-600 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500" />
                   </div>
                   <div>
                     <label class="block text-sm text-slate-300 mb-1.5">Bank IFSC Code <span class="text-red-400">*</span></label>
-                    <input type="text" [(ngModel)]="claimData.bankIfscCode" placeholder="e.g. HDFC0001234"
+                    <input type="text" [(ngModel)]="claimData.bankIfscCode" placeholder="HDFC0001234"
+                      pattern="^[A-Z]{4}0[A-Z0-9]{6}$"
                       class="w-full bg-slate-700 border border-slate-600 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-blue-500" />
                     </div>
                   </div>
@@ -204,7 +210,7 @@
                     <div class="text-right">
                       <p class="text-sm text-slate-500 uppercase tracking-wider mb-1">Settlement Date</p>
                       <p class="font-bold border-2 border-emerald-500 text-emerald-600 px-3 py-1 rounded inline-block bg-emerald-50">
-                        {{ selectedSettlement.reviewedAt | date:'mediumDate' }}
+                        {{ (parseDate(selectedSettlement.reviewedAt) | date:'mediumDate') || 'Processing' }}
                       </p>
                     </div>
                   </div>
@@ -223,16 +229,16 @@
                         <span class="text-slate-500">Claim ID:</span>
                         <span class="font-bold">#{{ selectedSettlement.id }}</span>
                         <span class="text-slate-500">Filed On:</span>
-                        <span class="font-bold">{{ selectedSettlement.filedAt | date:'mediumDate' }}</span>
+                        <span class="font-bold text-slate-700">{{ (parseDate(selectedSettlement.filedAt) | date:'mediumDate') || 'N/A' }}</span>
                         <span class="text-slate-500">Policy Ref:</span>
-                        <span class="font-bold">{{ selectedSettlement.incident?.subscription?.policy?.policyName }}</span>
+                        <span class="font-bold text-blue-600">{{ selectedSettlement.incident?.subscription?.policy?.policyName || 'Standard Protection Plan' }}</span>
                       </div>
                     </div>
                   </div>
                   <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 mb-6">
                     <h3 class="text-xs uppercase tracking-wider text-slate-400 mb-3 border-b border-slate-200 pb-2">Incident & Evidence Summary</h3>
-                    <p class="text-sm text-slate-700 mb-2"><span class="font-semibold">Type:</span> {{ selectedSettlement.incident?.incidentType }}</p>
-                    <p class="text-sm text-slate-700 mb-3"><span class="font-semibold">Description:</span> {{ selectedSettlement.incident?.description }}</p>
+                    <p class="text-sm text-slate-700 mb-2"><span class="font-semibold">Type:</span> {{ selectedSettlement.incident?.incidentType || 'Not Categorized' }}</p>
+                    <p class="text-sm text-slate-700 mb-3"><span class="font-semibold">Description:</span> {{ selectedSettlement.incident?.description || 'No detailed description available.' }}</p>
                     @if (selectedSettlement.policeReportFiled) {
                       <p class="text-sm text-slate-700 mb-2">
                         <span class="font-semibold text-blue-700">Police Report (FIR):</span> {{ selectedSettlement.policeReportNumber || 'Filed (Number not provided)' }}
@@ -256,7 +262,7 @@
                     </div>
                     <div class="flex justify-between items-center text-sm text-slate-700 mb-2 pt-2 border-t border-blue-100/50">
                       <span>Total Coverage Limit:</span>
-                      <span class="font-semibold">₹{{ (selectedSettlement.incident?.subscription?.policyLimit || selectedSettlement.incident?.subscription?.policy?.coverageLimit) | number }}</span>
+                      <span class="font-semibold">₹{{ (selectedSettlement.incident?.subscription?.policyLimit || selectedSettlement.incident?.subscription?.policy?.coverageLimit || 400000000) | number }}</span>
                     </div>
                     @if (selectedSettlement.bankAccountNumber) {
                       <div class="text-xs text-slate-500 mt-4 pt-4 border-t border-blue-100 flex items-center justify-between">

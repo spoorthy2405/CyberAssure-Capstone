@@ -1,12 +1,34 @@
-<div class="flex h-screen bg-slate-950 text-white overflow-hidden">
+<div class="flex h-screen bg-slate-950 text-white overflow-hidden flex-col lg:flex-row">
 
-  <!-- SIDEBAR -->
-  <aside class="w-60 flex-shrink-0 bg-[#0B1220] border-r border-slate-800/70 flex flex-col">
+  <!-- MOBILE HEADER -->
+  <header class="lg:hidden flex items-center justify-between px-4 py-3 bg-[#0B1220] border-b border-slate-800">
+    <div class="flex items-center gap-2">
+      <div class="w-7 h-7 bg-blue-600 rounded flex items-center justify-center text-[10px] font-bold">CA</div>
+      <span class="font-bold text-sm tracking-tight text-white">Underwriter Portal</span>
+    </div>
+    <button (click)="uiService.toggleSidebar()" class="p-2 text-slate-400 hover:text-white transition-colors">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+  </header>
 
-    <!-- Logo -->
-    <div class="px-5 py-5 border-b border-slate-800/70">
+  <!-- MOBILE OVERLAY -->
+  <div *ngIf="uiService.isSidebarOpen()" 
+       (click)="uiService.closeSidebar()"
+       class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[90] lg:hidden animate-fade-in">
+  </div>
+
+  <!-- SIDEBAR DRAWER -->
+  <aside [class.translate-x-0]="uiService.isSidebarOpen()"
+         [class.-translate-x-full]="!uiService.isSidebarOpen()"
+         class="fixed inset-y-0 left-0 w-64 bg-[#0B1220] border-r border-slate-800/70 flex flex-col z-[100] transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:z-auto lg:shrink-0">
+
+    <!-- Logo (Desktop Only) -->
+    <div class="px-5 py-5 border-b border-slate-800/70 hidden lg:block">
       <div class="flex items-center gap-3">
-        <div class="w-8 h-8 bg-blue-600 rounded flex items-center justify-center text-xs font-bold tracking-tight">CA</div>
+        <div class="w-8 h-8 bg-blue-600 rounded flex items-center justify-center text-xs font-bold tracking-tight">CA
+        </div>
         <div>
           <div class="font-semibold text-white text-sm tracking-tight">CyberAssure</div>
           <div class="text-[10px] text-slate-500 uppercase tracking-widest">Underwriter Portal</div>
@@ -14,25 +36,43 @@
       </div>
     </div>
 
+    <!-- Mobile Close Header -->
+    <div class="lg:hidden p-4 border-b border-slate-800 flex justify-between items-center">
+        <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Navigation</span>
+        <button (click)="uiService.closeSidebar()" class="p-2 text-slate-500 hover:text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+    </div>
+
     <!-- Nav -->
-    <nav class="flex-1 px-3 py-5 space-y-0.5 overflow-y-auto">
+    <nav class="flex-1 px-3 py-5 space-y-0.5 overflow-y-auto custom-scrollbar">
 
       <p class="text-[10px] font-semibold text-slate-600 uppercase tracking-widest px-3 mb-2">Workspace</p>
 
       <a routerLink="/underwriter/queue" routerLinkActive="bg-slate-800 text-white border-l-2 border-blue-500"
-        class="flex items-center justify-between gap-3 px-3 py-2.5 rounded text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition-colors text-sm border-l-2 border-transparent">
+        (click)="uiService.closeSidebar()"
+        class="flex items-center justify-between gap-3 px-3 py-2.5 rounded text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition-colors text-sm border-l-2 border-transparent focus:outline-none">
         <span>Review Queue</span>
         @if (pending() > 0) {
-          <span
-            class="bg-blue-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded min-w-[18px] text-center tabular-nums">
-            {{pending()}}
-          </span>
+        <span
+          class="bg-blue-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded min-w-[18px] text-center tabular-nums">
+          {{pending()}}
+        </span>
         }
       </a>
 
       <a routerLink="/underwriter/decisions" routerLinkActive="bg-slate-800 text-white border-l-2 border-blue-500"
-        class="flex items-center gap-3 px-3 py-2.5 rounded text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition-colors text-sm border-l-2 border-transparent">
+        (click)="uiService.closeSidebar()"
+        class="flex items-center gap-3 px-3 py-2.5 rounded text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition-colors text-sm border-l-2 border-transparent focus:outline-none">
         My Decisions
+      </a>
+
+      <a routerLink="/underwriter/profile" routerLinkActive="bg-slate-800 text-white border-l-2 border-blue-500"
+        (click)="uiService.closeSidebar()"
+        class="flex items-center gap-3 px-3 py-2.5 rounded text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition-colors text-sm border-l-2 border-transparent focus:outline-none">
+        Profile & Security
       </a>
 
       <p class="text-[10px] font-semibold text-slate-600 uppercase tracking-widest px-3 mt-5 mb-2">Statistics</p>
@@ -63,7 +103,8 @@
     <!-- User info + Sign Out -->
     <div class="px-4 py-4 border-t border-slate-800/70">
       <div class="flex items-center gap-3 mb-3">
-        <div class="w-8 h-8 rounded-full bg-blue-700 flex items-center justify-center text-xs font-bold flex-shrink-0 uppercase">
+        <div
+          class="w-8 h-8 rounded-full bg-blue-700 flex items-center justify-center text-xs font-bold flex-shrink-0 uppercase">
           {{userInitial()}}
         </div>
         <div class="overflow-hidden">
@@ -80,7 +121,7 @@
   </aside>
 
   <!-- MAIN CONTENT -->
-  <main class="flex-1 overflow-y-auto bg-slate-950">
+  <main class="flex-1 overflow-y-auto bg-slate-950 p-4 lg:p-6 custom-scrollbar">
     <router-outlet></router-outlet>
   </main>
 

@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { Landing } from './landing';
 import { provideRouter } from '@angular/router';
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 
 describe('Landing Component', () => {
   let component: Landing;
@@ -9,11 +8,11 @@ describe('Landing Component', () => {
 
   beforeEach(async () => {
     // Mock IntersectionObserver
-    const mockIntersectionObserver = vi.fn();
-    mockIntersectionObserver.prototype.observe = vi.fn();
-    mockIntersectionObserver.prototype.unobserve = vi.fn();
-    mockIntersectionObserver.prototype.disconnect = vi.fn();
-    vi.stubGlobal('IntersectionObserver', mockIntersectionObserver);
+    (window as any).IntersectionObserver = jasmine.createSpy('IntersectionObserver').and.callFake(() => ({
+      observe: jasmine.createSpy('observe'),
+      unobserve: jasmine.createSpy('unobserve'),
+      disconnect: jasmine.createSpy('disconnect')
+    }));
 
     await TestBed.configureTestingModule({
       imports: [Landing],
@@ -27,8 +26,6 @@ describe('Landing Component', () => {
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.useRealTimers();
     if (component && component.ngOnDestroy) {
       component.ngOnDestroy();
     }
@@ -40,14 +37,15 @@ describe('Landing Component', () => {
   });
 
   it('should increment attackCount over time', () => {
-    vi.useFakeTimers();
+    jasmine.clock().install();
     fixture.detectChanges(); // Starts interval
     const initialCount = component.attackCount;
     
-    vi.advanceTimersByTime(3100);
+    jasmine.clock().tick(3100);
     fixture.detectChanges();
     
     expect(component.attackCount).toBeGreaterThan(initialCount);
+    jasmine.clock().uninstall();
   });
 
   it('should set active industry', () => {

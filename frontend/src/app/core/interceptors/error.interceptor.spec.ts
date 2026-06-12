@@ -4,7 +4,6 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { errorInterceptor } from './error.interceptor';
 import { Router } from '@angular/router';
 import { provideRouter } from '@angular/router';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 describe('errorInterceptor', () => {
   let httpMock: HttpTestingController;
@@ -31,7 +30,7 @@ describe('errorInterceptor', () => {
   });
 
   it('should clear localStorage and navigate to /login on 401 error', () => {
-    const navigateSpy = vi.spyOn(router, 'navigate');
+    const navigateSpy = spyOn(router, 'navigate');
     localStorage.setItem('token', 'some-token');
 
     httpClient.get('/api/test').subscribe({
@@ -46,7 +45,7 @@ describe('errorInterceptor', () => {
   });
 
   it('should clear localStorage and navigate to /login on 403 error', () => {
-    const navigateSpy = vi.spyOn(router, 'navigate');
+    const navigateSpy = spyOn(router, 'navigate');
     localStorage.setItem('token', 'some-token');
 
     httpClient.get('/api/test').subscribe({
@@ -61,7 +60,7 @@ describe('errorInterceptor', () => {
   });
 
   it('should not navigate and just throw error for other statuses', () => {
-    const navigateSpy = vi.spyOn(router, 'navigate');
+    const navigateSpy = spyOn(router, 'navigate');
     
     httpClient.get('/api/test').subscribe({
       error: (err) => expect(err.status).toBe(400)

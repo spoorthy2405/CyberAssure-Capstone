@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { ClaimsService } from '../services/claims.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Subject, switchMap, tap, catchError, of, startWith } from 'rxjs';
+import { NotificationService } from '../../../core/services/notification.service';
 
 @Component({
     selector: 'app-claims-queue',
@@ -15,6 +16,7 @@ import { Subject, switchMap, tap, catchError, of, startWith } from 'rxjs';
 export class ClaimsQueue {
     private service = inject(ClaimsService);
     private router = inject(Router);
+    private notificationService = inject(NotificationService);
 
     selected = signal<any>(null);
     claimAssessment = signal<any>(null); // New assessment variable
@@ -85,12 +87,12 @@ export class ClaimsQueue {
         if (!currentSelected) return;
 
         if (decision === 'REJECTED' && !this.rejectionReason().trim()) {
-            alert('Please enter a rejection reason.');
+            this.notificationService.showWarning('Please enter a rejection reason.');
             return;
         }
 
         if (decision === 'SETTLE' && !this.settlementAmount()) {
-            alert('Please enter a settlement amount before approving.');
+            this.notificationService.showWarning('Please enter a settlement amount before approving.');
             return;
         }
 
@@ -113,7 +115,7 @@ export class ClaimsQueue {
                 },
                 error: (err) => {
                     this.submitting.set(false);
-                    alert('Error: ' + (err?.error?.message || err?.message || 'Settlement failed'));
+                    this.notificationService.showError('Error: ' + (err?.error?.message || err?.message || 'Settlement failed'));
                 }
             });
             return;
@@ -138,7 +140,7 @@ export class ClaimsQueue {
             },
             error: (err) => {
                 this.submitting.set(false);
-                alert('Error: ' + (err?.error?.message || err?.message || 'Submission failed'));
+                this.notificationService.showError('Error: ' + (err?.error?.message || err?.message || 'Submission failed'));
             }
         });
     }

@@ -1,12 +1,9 @@
-import 'zone.js';
-import 'zone.js/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Register } from './register';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 describe('Register Component', () => {
   let component: Register;
@@ -41,7 +38,7 @@ describe('Register Component', () => {
 
   it('should call register API on valid submission', async () => {
     fixture.detectChanges();
-    const navigateSpy = vi.spyOn(router, 'navigate');
+    const navigateSpy = spyOn(router, 'navigate');
     
     // Fill required fields
     const controls = component.registerForm.controls;

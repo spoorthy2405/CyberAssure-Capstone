@@ -2,10 +2,13 @@ import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { LoadingService } from './core/services/loading.service';
+import { Chatbot } from './features/chatbot/chatbot';
+import { NotificationComponent } from './shared/components/notification/notification';
+import { ConfirmComponent } from './shared/components/confirm/confirm';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, Chatbot, NotificationComponent, ConfirmComponent],
   template: `
     <!-- GLOBAL HTTP LOADING BAR -->
     @if (loadingService.isLoading()) {
@@ -16,6 +19,9 @@ import { LoadingService } from './core/services/loading.service';
       </div>
     }
     <router-outlet />
+    <app-chatbot />
+    <app-notification />
+    <app-confirm />
     `,
   styles: [`
     @keyframes slide {

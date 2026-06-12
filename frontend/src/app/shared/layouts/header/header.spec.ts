@@ -1,10 +1,7 @@
-import 'zone.js';
-import 'zone.js/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Header } from './header';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
-import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 describe('Header', () => {
   let component: Header;
@@ -16,7 +13,7 @@ describe('Header', () => {
     await TestBed.configureTestingModule({
       imports: [Header],
       providers: [
-        { provide: AuthService, useValue: { logout: vi.fn() } },
+        { provide: AuthService, useValue: { logout: jasmine.createSpy('logout') } },
         provideRouter([])
       ]
     })

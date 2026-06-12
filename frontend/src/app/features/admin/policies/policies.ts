@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 import { AdminApiService } from '../services/admin.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 @Component({
   selector: 'app-policies',
@@ -14,6 +15,7 @@ import { AdminApiService } from '../services/admin.service';
 export class Policies {
 
   private adminApi = inject(AdminApiService);
+  private confirmService = inject(ConfirmService);
 
   sectors = ['Banking', 'Healthcare', 'E-commerce', 'IT / SaaS', 'Manufacturing', 'Education', 'Government', 'Media'];
   currentSector = signal('Banking');
@@ -98,12 +100,18 @@ export class Policies {
   }
 
   deletePolicy(id: number) {
-    if (confirm('Are you sure you want to delete this policy template?')) {
-      this.adminApi.deleteCyberPolicy(id).subscribe({
-        next: () => this.fetchCyberPolicies(),
-        error: (err) => console.error('Error deleting policy', err)
-      });
-    }
+    this.confirmService.confirm({
+      title: 'Delete Policy',
+      message: 'Are you sure you want to delete this policy template?',
+      type: 'danger'
+    }).subscribe(res => {
+      if (res) {
+        this.adminApi.deleteCyberPolicy(id).subscribe({
+          next: () => this.fetchCyberPolicies(),
+          error: (err) => console.error('Error deleting policy', err)
+        });
+      }
+    });
   }
 
   savePolicy() {

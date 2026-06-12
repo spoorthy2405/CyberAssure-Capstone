@@ -1,9 +1,10 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { CustomerService } from '../services/customer.service';
-import { firstValueFrom } from 'rxjs';
+import { Subject, BehaviorSubject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 
 @Component({
     standalone: true,
@@ -19,6 +20,10 @@ export class Claims implements OnInit {
     showModal = false;
     myIncidents: any[] = [];
     incidentsLoading = false;
+    
+    // Refresh trigger
+    private refresh$ = new BehaviorSubject<void>(undefined);
+    private destroy$ = new Subject<void>();
     
     // Professional Claim Form Data
     claimData = { 
@@ -36,17 +41,19 @@ export class Claims implements OnInit {
     successMsg = '';
 
     selectedSettlement: any = null;
+    receiptLoading = false;
+    loadingReceiptId: number | null = null;
 
-    constructor(
-        private service: CustomerService, 
-        private route: ActivatedRoute, 
-        private router: Router,
-        private cdr: ChangeDetectorRef
-    ) { }
+    private service = inject(CustomerService);
+    private route = inject(ActivatedRoute);
+    private router = inject(Router);
+    private cdr = inject(ChangeDetectorRef);
 
     ngOnInit() {
-        this.loadClaims();
-        this.loadMyIncidents();
+        this.refresh$.pipe(takeUntil(this.destroy$)).subscribe(() => {
+            this.loadClaims();
+            this.loadMyIncidents();
+        });
         this.route.queryParams.subscribe(params => {
             if (params['openModal'] === 'true') {
                 const incidentId = params['incidentId'] ? Number(params['incidentId']) : null;
@@ -57,12 +64,11 @@ export class Claims implements OnInit {
             }
         });
     }
-
     loadClaims() {
         this.loading = true;
         this.cdr.detectChanges();
-        this.service.getClaims().subscribe({
-            next: (data) => { this.claims = data; this.loading = false; this.cdr.detectChanges(); },
+        this.service.getClaims().pipe(takeUntil(this.destroy$)).subscribe({
+            next: (data: any[]) => { this.claims = data; this.loading = false; this.cdr.detectChanges(); },
             error: () => { this.loading = false; this.cdr.detectChanges(); }
         });
     }
@@ -70,8 +76,8 @@ export class Claims implements OnInit {
     loadMyIncidents() {
         this.incidentsLoading = true;
         this.cdr.detectChanges();
-        this.service.getMyIncidents().subscribe({
-            next: (data) => {
+        this.service.getMyIncidents().pipe(takeUntil(this.destroy$)).subscribe({
+            next: (data: any[]) => {
                 this.myIncidents = data;
                 this.incidentsLoading = false;
                 this.cdr.detectChanges();
@@ -107,11 +113,31 @@ export class Claims implements OnInit {
 
     submitClaim() {
         this.errorMsg = '';
-        if (!this.claimData.incidentId || !this.claimData.claimAmount) {
-            this.errorMsg = 'Please select an incident and enter a claim amount.';
+        const d = this.claimData;
+
+        if (!d.incidentId || !d.claimAmount || !d.bankAccountNumber || !d.bankIfscCode || !d.claimDescription) {
+            this.errorMsg = 'Please fill all required fields marked with *';
             this.cdr.detectChanges();
             return;
         }
+
+        // Validate Bank Account (9-18 digits)
+        const accRegex = /^[0-9]{9,18}$/;
+        if (!accRegex.test(d.bankAccountNumber)) {
+            this.errorMsg = 'Bank account must be 9-18 digits only';
+            this.cdr.detectChanges();
+            return;
+        }
+
+        // Validate IFSC (Standard 11 char format)
+        const ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+        if (!ifscRegex.test(d.bankIfscCode.toUpperCase())) {
+            this.errorMsg = 'Invalid IFSC format. Example: HDFC0001234';
+            this.cdr.detectChanges();
+            return;
+        }
+        
+        d.bankIfscCode = d.bankIfscCode.toUpperCase();
         this.submitting = true;
         this.cdr.detectChanges();
         this.service.fileClaim(this.claimData).subscribe({
@@ -119,7 +145,7 @@ export class Claims implements OnInit {
                 this.submitting = false;
                 this.showModal = false;
                 this.successMsg = 'Claim successfully submitted! Our Claims Officer will review it shortly.';
-                this.loadClaims();
+                this.refresh$.next();
                 // Clear query params so it doesn't try to open modal again on refresh
                 this.router.navigate([], { queryParams: {} });
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -133,17 +159,37 @@ export class Claims implements OnInit {
         });
     }
 
-    getStatusClass(s: string) {
-        return { 
-            'badge-pending': s === 'PENDING' || s === 'UNDER_INVESTIGATION', 
-            'badge-approved': s === 'APPROVED' || s === 'SETTLED', 
-            'badge-rejected': s === 'REJECTED' 
-        };
+    getStatusColor(status: string) {
+        const s = (status || '').toUpperCase();
+        if (s === 'PENDING' || s === 'UNDER_INVESTIGATION') return 'bg-amber-500/10 text-amber-400 border-amber-500/30';
+        if (s === 'APPROVED' || s === 'SETTLED') return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
+        if (s === 'REJECTED') return 'bg-rose-500/10 text-rose-400 border-rose-500/30';
+        return 'bg-amber-500/10 text-amber-400 border-amber-500/30';
     }
 
     viewSettlement(c: any) {
-        this.selectedSettlement = c;
+        if (!c.id) return;
+        this.receiptLoading = true;
+        this.loadingReceiptId = c.id;
+        console.log('Fetching receipt for claim #', c.id);
         this.cdr.detectChanges();
+        
+        this.service.getClaimById(c.id).pipe(takeUntil(this.destroy$)).subscribe({
+            next: (fullClaim) => {
+                console.log('Receipt data received:', fullClaim);
+                this.selectedSettlement = fullClaim;
+                this.receiptLoading = false;
+                this.loadingReceiptId = null;
+                this.cdr.detectChanges();
+            },
+            error: (err) => {
+                console.error('Failed to load receipt:', err);
+                this.receiptLoading = false;
+                this.loadingReceiptId = null;
+                this.errorMsg = 'Failed to load receipt details. Please try again.';
+                this.cdr.detectChanges();
+            }
+        });
     }
 
     closeSettlement() {
@@ -154,4 +200,23 @@ export class Claims implements OnInit {
     printSettlement() {
         window.print();
     }
-}
+
+    // Helper to handle weird date formats from backend (sometimes numeric arrays, sometimes strings)
+    parseDate(val: any): any {
+        if (!val) return null;
+        if (Array.isArray(val)) {
+            // [yyyy, mm, dd, hh, mi, ss, ns]
+            return new Date(val[0], val[1] - 1, val[2], val[3] || 0, val[4] || 0, val[5] || 0);
+        }
+        if (typeof val === 'string' && val.includes(',')) {
+            const parts = val.split(',').map(Number);
+            return new Date(parts[0], parts[1] - 1, parts[2], parts[3] || 0, parts[4] || 0, parts[5] || 0);
+        }
+        return val;
+    }
+
+    ngOnDestroy() {
+        this.destroy$.next();
+        this.destroy$.complete();
+    }
+}

@@ -1,49 +1,79 @@
-<div class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col h-full shadow-xl z-20">
+<!-- MOBILE OVERLAY -->
+<div *ngIf="uiService.isSidebarOpen()" 
+     (click)="uiService.closeSidebar()"
+     class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[90] lg:hidden animate-fade-in">
+</div>
 
-    <div routerLink="/customer/dashboard"
-        class="p-6 flex items-center gap-3 text-white font-bold text-xl mb-4 cursor-pointer hover:opacity-80 transition-opacity">
-        <div
-            class="bg-blue-600 w-10 h-10 rounded-lg flex items-center justify-center font-bold text-lg shadow-lg shadow-blue-500/30">
-            CA
+<!-- SIDEBAR WRAPPER -->
+<div [class.translate-x-0]="uiService.isSidebarOpen()"
+     [class.-translate-x-full]="!uiService.isSidebarOpen()"
+     class="fixed inset-y-0 left-0 w-72 bg-slate-900 border-r border-slate-800 flex flex-col h-full font-sans tracking-wide z-[100] transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:z-auto lg:w-64">
+
+    <!-- LOGO SECTION -->
+    <div class="p-6 flex items-center justify-between lg:justify-start gap-4 text-white font-bold text-xl mb-6">
+        <div routerLink="/" (click)="uiService.closeSidebar()" class="flex items-center gap-4 cursor-pointer hover:opacity-80 transition-opacity">
+            <div class="bg-blue-600 w-9 h-9 rounded-sm flex items-center justify-center font-bold text-base shadow-sm">
+                CA
+            </div>
+            <span class="tracking-tight">CyberAssure</span>
         </div>
-        <span>CyberAssure</span>
+
+        <!-- MOBILE CLOSE BUTTON -->
+        <button (click)="uiService.closeSidebar()" class="lg:hidden p-2 text-slate-400 hover:text-white transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
     </div>
 
-    <nav class="flex-1 px-4 space-y-2 overflow-y-auto custom-scrollbar">
-
-        <a routerLink="/customer/dashboard" routerLinkActive="bg-blue-600/10 text-blue-400 border-l-4 border-blue-500"
-            [routerLinkActiveOptions]="{exact: true}"
-            class="flex items-center gap-3 px-4 py-3 rounded-r-lg text-slate-300 hover:bg-slate-800 transition-colors border-l-4 border-transparent font-medium">
-            Dashboard
+    <!-- NAV LINKS -->
+    <nav class="flex-1 px-3 space-y-1.5 overflow-y-auto custom-scrollbar text-sm font-medium">
+        <a routerLink="/customer" routerLinkActive="bg-slate-800 text-white border-l-4 border-blue-500"
+            [routerLinkActiveOptions]="{exact: true}" (click)="uiService.closeSidebar()"
+            class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
+            Dashboard Overview
         </a>
 
-        <a routerLink="/customer/policies" routerLinkActive="bg-blue-600/10 text-blue-400 border-l-4 border-blue-500"
-            class="flex items-center gap-3 px-4 py-3 rounded-r-lg text-slate-300 hover:bg-slate-800 transition-colors border-l-4 border-transparent font-medium">
+        <a routerLink="/customer/policies" routerLinkActive="bg-slate-800 text-white border-l-4 border-blue-500"
+            (click)="uiService.closeSidebar()"
+            class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
             Browse Policies
         </a>
 
-        <a routerLink="/customer/subscriptions"
-            routerLinkActive="bg-blue-600/10 text-blue-400 border-l-4 border-blue-500"
-            class="flex items-center gap-3 px-4 py-3 rounded-r-lg text-slate-300 hover:bg-slate-800 transition-colors border-l-4 border-transparent font-medium">
+        <a routerLink="/customer/subscriptions" routerLinkActive="bg-slate-800 text-white border-l-4 border-blue-500"
+            (click)="uiService.closeSidebar()"
+            class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
             My Subscriptions
         </a>
 
-        <a routerLink="/customer/incidents" routerLinkActive="bg-blue-600/10 text-blue-400 border-l-4 border-blue-500"
-            class="flex items-center gap-3 px-4 py-3 rounded-r-lg text-slate-300 hover:bg-slate-800 transition-colors border-l-4 border-transparent font-medium">
+        <a routerLink="/customer/incidents" routerLinkActive="bg-slate-800 text-white border-l-4 border-blue-500"
+            (click)="uiService.closeSidebar()"
+            class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
             Incidents
         </a>
 
-        <a routerLink="/customer/claims" routerLinkActive="bg-blue-600/10 text-blue-400 border-l-4 border-blue-500"
-            class="flex items-center gap-3 px-4 py-3 rounded-r-lg text-slate-300 hover:bg-slate-800 transition-colors border-l-4 border-transparent font-medium">
+        <a routerLink="/customer/claims" routerLinkActive="bg-slate-800 text-white border-l-4 border-blue-500"
+            (click)="uiService.closeSidebar()"
+            class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
             Claims
         </a>
 
+        <div class="pt-4 pb-2 px-4 text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] border-t border-slate-800/50 mt-4">
+            Account Settings
+        </div>
+
+        <a routerLink="/customer/profile" routerLinkActive="bg-slate-800 text-white border-l-4 border-blue-500"
+            (click)="uiService.closeSidebar()"
+            class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
+            Profile & Security
+        </a>
     </nav>
 
-    <div class="p-4 border-t border-slate-800 bg-slate-900">
+    <!-- FOOTER -->
+    <div class="p-4 border-t border-slate-800 font-medium">
         <button (click)="logout()"
-            class="w-full flex items-center justify-center gap-2 bg-slate-800/50 hover:bg-red-500/20 text-slate-300 hover:text-red-400 py-3 rounded-xl transition-all border border-slate-700 hover:border-red-500/50">
-            Logout
+            class="w-full flex items-center justify-center gap-2 bg-slate-800/30 hover:bg-slate-800 text-slate-400 hover:text-white py-2.5 rounded-sm transition-all border border-slate-700 hover:border-slate-500 text-sm tracking-wide">
+            Log Out
         </button>
     </div>
 

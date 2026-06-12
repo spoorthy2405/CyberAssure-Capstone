@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { toSignal, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, of, switchMap, tap } from 'rxjs';
 import { UnderwriterService } from '../services/underwriter.service';
+import { NotificationService } from '../../../core/services/notification.service';
+
 
 @Component({
   selector: 'app-review-queue',
@@ -15,6 +17,7 @@ import { UnderwriterService } from '../services/underwriter.service';
 export class ReviewQueue {
 
   private service = inject(UnderwriterService);
+  private notificationService = inject(NotificationService);
 
   // -- Refresh counter: incrementing re-triggers the HTTP fetch via toObservable --
   private refreshCounter = signal(0);
@@ -39,6 +42,10 @@ export class ReviewQueue {
   selected    = signal<any>(null);
   submitting  = signal<'APPROVED' | 'REJECTED' | null>(null);
   successMessage = signal('');
+  isAiLoading    = signal(false);
+  isSummarizing  = signal(false);
+  docSummaries   = signal<any[]>([]);
+  showSummaries  = signal(false);
 
   // -- Form fields as signals --
   riskScore        = signal<number | null>(null);
@@ -50,6 +57,242 @@ export class ReviewQueue {
   policyLimit      = signal<number | null>(null);
   deductible       = signal<number | null>(null);
   exclusions       = signal('');
+  aiReasoning      = signal<string[]>([]);
+
+  // Enterprise Extensions Signals
+  riskDrivers           = signal<string[]>([]);
+  confidenceScore       = signal<number | null>(null);
+  evidenceStrength       = signal<string>('Medium');
+  coverageJustification = signal<string>('');
+  improvementRoadmap   = signal<string[]>([]);
+  scenarioComparison   = signal<string[]>([]);
+  executiveNarrative   = signal<string>('');
+
+  // Profit Intelligence Signals
+  profitMargin = computed(() => {
+    const premium = this.fixedPremium() || 0;
+    const coverage = this.coverageAmount() || 0;
+    if (premium === 0 || coverage === 0) return 0;
+    // Expected loss ratio based on risk level
+    const lossRatio = this.riskLevel() === 'LOW' ? 0.35 : (this.riskLevel() === 'MEDIUM' ? 0.55 : 0.75);
+    const expectedLoss = premium * lossRatio;
+    return Math.round(((premium - expectedLoss) / premium) * 100);
+  });
+
+  lossRatio = computed(() => {
+    switch (this.riskLevel()) {
+      case 'LOW': return 35;
+      case 'MEDIUM': return 55;
+      case 'HIGH': return 75;
+      default: return 50;
+    }
+  });
+
+  profitabilityIndicator = computed(() => {
+    const margin = this.profitMargin();
+    if (margin >= 50) return { label: 'Excellent', color: 'text-emerald-400', bg: 'bg-emerald-500/20' };
+    if (margin >= 35) return { label: 'Good', color: 'text-blue-400', bg: 'bg-blue-500/20' };
+    if (margin >= 20) return { label: 'Fair', color: 'text-amber-400', bg: 'bg-amber-500/20' };
+    return { label: 'Risky', color: 'text-red-400', bg: 'bg-red-500/20' };
+  });
+
+  riskTrend = computed(() => {
+    const app = this.selected();
+    if (!app?.riskAssessment) return 'stable';
+    const incidents = app.riskAssessment.previousIncidentCount || 0;
+    if (incidents === 0) return 'improving';
+    if (incidents >= 3) return 'worsening';
+    return 'stable';
+  });
+
+  downloadReport(type: 'evidence-pack' | 'underwriting-report' | 'audit-trail') {
+    const app = this.selected();
+    if (!app) return;
+    let url = `http://localhost:8080/api/reports/subscription/${app.id}/${type}`;
+    
+    if (type === 'underwriting-report') {
+      const params = new URLSearchParams();
+      if (this.riskScore() !== null && this.riskScore() !== undefined) {
+        params.append('riskScore', this.riskScore()!.toString());
+      }
+      if (this.fixedPremium() !== null && this.fixedPremium() !== undefined) {
+        params.append('premium', this.fixedPremium()!.toString());
+      }
+      if (this.coverageAmount() !== null && this.coverageAmount() !== undefined) {
+        params.append('coverage', this.coverageAmount()!.toString());
+      }
+      if (this.policyLimit() !== null && this.policyLimit() !== undefined) {
+        params.append('limit', this.policyLimit()!.toString());
+      }
+      if (this.deductible() !== null && this.deductible() !== undefined) {
+        params.append('deductible', this.deductible()!.toString());
+      }
+      if (this.tenureMonths() !== null && this.tenureMonths() !== undefined) {
+        params.append('tenure', this.tenureMonths()!.toString());
+      }
+      if (this.exclusions()) {
+        params.append('exclusions', this.exclusions());
+      }
+      if (this.underwriterNotes()) {
+        params.append('notes', this.underwriterNotes());
+      }
+      url += `?${params.toString()}`;
+    }
+
+    fetch(url)
+      .then(response => {
+        if (!response.ok) throw new Error('Failed to fetch report');
+        return response.text();
+      })
+      .then(markdownText => {
+        const marked = (window as any).marked;
+        const html2pdf = (window as any).html2pdf;
+        
+        if (!marked || !html2pdf) {
+          console.error('marked or html2pdf library not loaded');
+          return;
+        }
+
+        const htmlContent = marked.parse(markdownText);
+        const element = document.createElement('div');
+        element.style.padding = '30px';
+        element.style.backgroundColor = '#ffffff';
+
+        // Embed stylesheet and structure for high-fidelity print output
+        element.innerHTML = `
+          <style>
+            .pdf-container {
+              font-family: 'Space Grotesk', 'Inter', sans-serif;
+              color: #2d3748;
+              line-height: 1.6;
+            }
+            .pdf-header {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              border-bottom: 3px solid #800020; /* Hartford Burgundy */
+              padding-bottom: 15px;
+              margin-bottom: 25px;
+            }
+            .logo-text {
+              color: #002b49; /* Hartford Deep Navy */
+              margin: 0;
+              font-size: 24px;
+              font-weight: 700;
+              letter-spacing: 0.5px;
+            }
+            .tagline {
+              color: #800020;
+              font-weight: 700;
+              font-size: 11px;
+              letter-spacing: 1.5px;
+              text-transform: uppercase;
+            }
+            .pdf-container h1 {
+              color: #002b49;
+              font-size: 20px;
+              margin-top: 0;
+              margin-bottom: 18px;
+              font-weight: 700;
+            }
+            .pdf-container h2 {
+              color: #002b49;
+              font-size: 14px;
+              margin-top: 22px;
+              margin-bottom: 12px;
+              font-weight: 600;
+              border-bottom: 1px solid #e5e2db;
+              padding-bottom: 4px;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+            }
+            .pdf-container p {
+              margin: 8px 0;
+              font-size: 11px;
+            }
+            .pdf-container ul {
+              margin: 8px 0;
+              padding-left: 20px;
+            }
+            .pdf-container li {
+              margin: 5px 0;
+              font-size: 11px;
+            }
+            .pdf-container strong {
+              color: #002b49;
+              font-weight: 600;
+            }
+            .pdf-container code {
+              background-color: #f3f1ed;
+              padding: 2px 4px;
+              border-radius: 4px;
+              font-family: 'JetBrains Mono', monospace;
+              font-size: 10px;
+              color: #800020;
+            }
+            .pdf-container table {
+              width: 100%;
+              border-collapse: collapse;
+              margin: 15px 0;
+              font-size: 10px;
+            }
+            .pdf-container th {
+              background-color: #002b49;
+              color: #ffffff;
+              text-align: left;
+              padding: 8px 10px;
+              font-weight: 600;
+              border: 1px solid #002b49;
+            }
+            .pdf-container td {
+              padding: 8px 10px;
+              border: 1px solid #e5e2db;
+            }
+            .pdf-container tr:nth-child(even) {
+              background-color: #f9f8f6;
+            }
+            .pdf-footer {
+              margin-top: 35px;
+              border-top: 1px solid #e5e2db;
+              padding-top: 15px;
+              display: flex;
+              justify-content: space-between;
+              font-size: 9px;
+              color: #7c776e;
+            }
+          </style>
+          <div class="pdf-container">
+            <div class="pdf-header">
+              <h1 class="logo-text">CyberAssure</h1>
+              <span class="tagline">Risk Intelligence Report</span>
+            </div>
+            <div class="pdf-content">
+              ${htmlContent}
+            </div>
+            <div class="pdf-footer">
+              <span>© 2026 CyberAssure Private Limited. All Rights Reserved.</span>
+              <span>Confidential Underwriting Records</span>
+            </div>
+          </div>
+        `;
+
+        const filename = `CyberAssure_${type.replace(/-/g, '_')}_${app.id}.pdf`;
+        const opt = {
+          margin:       0.4,
+          filename:     filename,
+          image:        { type: 'jpeg', quality: 0.98 },
+          html2canvas:  { scale: 2, useCORS: true, logging: false },
+          jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+        };
+
+        html2pdf().from(element).set(opt).save();
+      })
+      .catch(error => {
+        console.error('Failed to download report:', error);
+        this.notificationService.show('Failed to download PDF report. Please try again.', 'error');
+      });
+  }
+
 
   // -- Risk calculation computed signals --
   riskLevel = computed<string>(() => {
@@ -104,14 +347,79 @@ export class ReviewQueue {
     this.tenureMonths.set(app.policy?.durationMonths || 12);
     this.rejectionReason.set('');
     this.underwriterNotes.set('');
-    this.fixedPremium.set(null);
-    this.coverageAmount.set(null);
-    this.policyLimit.set(null);
-    this.deductible.set(null);
-    this.exclusions.set('');
+    
+    // Pre-populate premium and coverage from policy defaults to provide a starting point
+    const premium = Number(app.policy?.basePremium || 0);
+    const coverage = Number(app.policy?.coverageLimit || 0);
+    
+    this.fixedPremium.set(premium);
+    this.coverageAmount.set(coverage);
+    this.policyLimit.set(Math.round(coverage * 0.8));
+    this.deductible.set(Math.round(premium * 0.05));
+    
+    this.exclusions.set('Standard policy exclusions apply.');
+    this.aiReasoning.set([]);
+
+    // Clear extended fields
+    this.riskDrivers.set([]);
+    this.confidenceScore.set(null);
+    this.evidenceStrength.set('Medium');
+    this.coverageJustification.set('');
+    this.improvementRoadmap.set([]);
+    this.scenarioComparison.set([]);
+    this.executiveNarrative.set('');
+
+    // Auto-load or trigger AI document summarization
+    if (app.aiDocSummaries) {
+      try {
+        const cached = JSON.parse(app.aiDocSummaries);
+        this.docSummaries.set(cached);
+        this.showSummaries.set(true);
+      } catch (e) {
+        console.error('Failed to parse cached summaries', e);
+        this.summarizeDocuments();
+      }
+    } else {
+      this.summarizeDocuments();
+    }
   }
 
   closeReview() { this.selected.set(null); }
+
+  generateAiSuggestion() {
+    const app = this.selected();
+    if (!app) return;
+    this.isAiLoading.set(true);
+    this.service.copilotAnalyze(app.id).subscribe({
+      next: (res: any) => {
+        this.isAiLoading.set(false);
+        if (res.riskScore != null)      this.riskScore.set(res.riskScore);
+        if (res.suggestedPremium != null) this.fixedPremium.set(Math.round(res.suggestedPremium));
+        if (res.coverageAmount != null)  this.coverageAmount.set(Math.round(res.coverageAmount));
+        if (res.policyLimit != null)     this.policyLimit.set(Math.round(res.policyLimit));
+        if (res.deductible != null)      this.deductible.set(Math.round(res.deductible));
+        if (res.tenureMonths != null)    this.tenureMonths.set(res.tenureMonths);
+        if (res.exclusions)              this.exclusions.set(res.exclusions);
+        if (res.underwriterNotes)        this.underwriterNotes.set(res.underwriterNotes);
+        if (res.reasoning)               this.aiReasoning.set(res.reasoning);
+        
+        // Map new enterprise signals
+        if (res.riskDrivers)             this.riskDrivers.set(res.riskDrivers);
+        if (res.confidenceScore != null) this.confidenceScore.set(res.confidenceScore);
+        if (res.evidenceStrength)        this.evidenceStrength.set(res.evidenceStrength);
+        if (res.coverageJustification)   this.coverageJustification.set(res.coverageJustification);
+        if (res.improvementRoadmap)      this.improvementRoadmap.set(res.improvementRoadmap);
+        if (res.scenarioComparison)      this.scenarioComparison.set(res.scenarioComparison);
+        if (res.executiveNarrative)      this.executiveNarrative.set(res.executiveNarrative);
+
+        this.notificationService.showSuccess('✨ AI Copilot analysis applied! Review and adjust before approving.');
+      },
+      error: () => {
+        this.isAiLoading.set(false);
+        this.notificationService.showError('AI Copilot analysis failed. Please try again or review manually.');
+      }
+    });
+  }
 
   onRiskScoreChange() {
     const sel = this.selected();
@@ -140,10 +448,22 @@ export class ReviewQueue {
     this.exclusions.set(exc);
   }
 
+  quickApprove() {
+    const app = this.selected();
+    if (!app) return;
+    
+    // Default low-risk score of 20 to speed up review
+    this.riskScore.set(20);
+    this.onRiskScoreChange();
+    this.underwriterNotes.set('Authorized via Quick Actions (Automated Low-Risk Workflow).');
+    
+    this.submitDecision('APPROVED');
+  }
+
   submitDecision(decision: 'APPROVED' | 'REJECTED') {
     const score = this.riskScore();
-    if (score === null || score < 0 || score > 100) { alert('Please enter a valid Risk Score (0–100).'); return; }
-    if (decision === 'REJECTED' && !this.rejectionReason().trim()) { alert('Please enter a rejection reason.'); return; }
+    if (score === null || score < 0 || score > 100) { this.notificationService.showWarning('Please enter a valid Risk Score (0–100).'); return; }
+    if (decision === 'REJECTED' && !this.rejectionReason().trim()) { this.notificationService.showWarning('Please enter a rejection reason.'); return; }
 
     this.submitting.set(decision);
     const selId = this.selected()?.id;
@@ -160,8 +480,8 @@ export class ReviewQueue {
       next: () => {
         this.submitting.set(null);
         this.successMessage.set(decision === 'APPROVED'
-          ? `✅ Application CA-${selId} approved successfully!`
-          : `❌ Application CA-${selId} rejected.`);
+          ? `Application CA-${selId} approved successfully.`
+          : `Application CA-${selId} rejected.`);
         this.closeReview();
         // Increment counter → toObservable emits → switchMap re-fetches → signal updates
         this.refreshCounter.update(v => v + 1);
@@ -169,7 +489,7 @@ export class ReviewQueue {
       },
       error: (err: any) => {
         this.submitting.set(null);
-        alert('Error: ' + (err?.error?.message || err?.message || 'Submission failed'));
+        this.notificationService.showError('Error: ' + (err?.error?.message || err?.message || 'Submission failed'));
       }
     });
   }
@@ -188,10 +508,10 @@ export class ReviewQueue {
 
   getFileIcon(filename: string): string {
     const lower = filename.toLowerCase();
-    if (lower.endsWith('.pdf')) return '📄';
-    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png')) return '🖼️';
-    if (lower.endsWith('.doc') || lower.endsWith('.docx')) return '📝';
-    return '📎';
+    if (lower.endsWith('.pdf')) return 'PDF';
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png')) return 'IMG';
+    if (lower.endsWith('.doc') || lower.endsWith('.docx')) return 'DOC';
+    return 'FILE';
   }
 
   viewDocument(url: string) {
@@ -203,7 +523,7 @@ export class ReviewQueue {
         else if (url.toLowerCase().endsWith('.png')) type = 'image/png';
         window.open(window.URL.createObjectURL(new Blob([blob], { type })), '_blank');
       },
-      error: () => alert('Could not open document. Please check network or file permissions.')
+      error: () => this.notificationService.showError('Could not open document. Please check network or file permissions.')
     });
   }
 
@@ -218,5 +538,23 @@ export class ReviewQueue {
   formatCurrency(val: number): string {
     if (!val) return '₹0';
     return '₹' + val.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  }
+  summarizeDocuments() {
+    const app = this.selected();
+    if (!app) return;
+    this.isSummarizing.set(true);
+    this.showSummaries.set(true);
+    this.docSummaries.set([]);
+    this.service.summarizeDocs(app.id).subscribe({
+      next: (results: any[]) => {
+        this.isSummarizing.set(false);
+        this.docSummaries.set(results);
+        this.notificationService.showSuccess('AI document summaries generated successfully.');
+      },
+      error: () => {
+        this.isSummarizing.set(false);
+        this.notificationService.showError('Failed to summarize documents. Please try again.');
+      }
+    });
   }
 }

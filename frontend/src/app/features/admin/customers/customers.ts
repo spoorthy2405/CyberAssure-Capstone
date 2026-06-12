@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map, catchError, of } from 'rxjs';
 import { AdminApiService, User } from '../services/admin.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 @Component({
   selector: 'app-customers',
@@ -14,6 +15,7 @@ import { AdminApiService, User } from '../services/admin.service';
 export class Customers {
 
   private adminApi = inject(AdminApiService);
+  private confirmService = inject(ConfirmService);
 
   searchText = signal('');
   statusFilter = signal('');
@@ -90,12 +92,19 @@ export class Customers {
 
   toggleSuspend(cust: User) {
     const action = cust.accountStatus === 'SUSPENDED' ? 'reactivate' : 'suspend';
-    if (!confirm(`Are you sure you want to ${action} this customer's account?`)) return;
-    const newStatus = cust.accountStatus === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
-    cust.accountStatus = newStatus;
-    if (this.selectedCustomer()?.userId === cust.userId) {
-      this.selectedCustomer.set({ ...cust });
-    }
+    this.confirmService.confirm({
+      title: 'Toggle Status',
+      message: `Are you sure you want to ${action} this customer's account?`,
+      type: 'warning'
+    }).subscribe(res => {
+      if (res) {
+        const newStatus = cust.accountStatus === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
+        cust.accountStatus = newStatus;
+        if (this.selectedCustomer()?.userId === cust.userId) {
+          this.selectedCustomer.set({ ...cust });
+        }
+      }
+    });
   }
 
   getAvatarColor(name: string): string {

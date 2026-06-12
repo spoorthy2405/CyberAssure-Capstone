@@ -3,8 +3,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Claims } from './claims';
 import { AdminApiService } from '../services/admin.service';
 import { of } from 'rxjs';
-import { vi } from 'vitest';
-
 describe('Claims', () => {
   let component: Claims;
   let fixture: ComponentFixture<Claims>;
@@ -12,9 +10,9 @@ describe('Claims', () => {
 
   beforeEach(async () => {
     adminApiMock = {
-      getClaims: vi.fn().mockReturnValue(of([])),
-      getClaimsOfficers: vi.fn().mockReturnValue(of([])),
-      assignClaimsOfficer: vi.fn()
+      getClaims: jasmine.createSpy().and.returnValue(of([])),
+      getClaimsOfficers: jasmine.createSpy().and.returnValue(of([])),
+      assignClaimsOfficer: jasmine.createSpy()
     };
 
     await TestBed.configureTestingModule({

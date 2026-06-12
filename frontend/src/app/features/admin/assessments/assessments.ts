@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 
 import { AdminApiService } from '../../../core/services/admin-api-service';
 
@@ -12,7 +12,7 @@ export class Assessments implements OnInit {
 
   risks: any[] = [];
 
-  constructor(private api: AdminApiService) { }
+  private api = inject(AdminApiService);
 
   ngOnInit(): void {
     this.api.getRisks().subscribe(res => {

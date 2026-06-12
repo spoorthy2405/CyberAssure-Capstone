@@ -27,6 +27,8 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
+    // Used on passwordHash. This is a Security Requirement.
+    // It ensures the password hash is NEVER sent to the frontend, even by accident.
     @JsonIgnore
     @Column(nullable = false)
     private String passwordHash;

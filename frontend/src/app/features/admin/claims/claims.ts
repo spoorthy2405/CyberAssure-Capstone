@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of, BehaviorSubject, switchMap } from 'rxjs';
 import { AdminApiService } from '../services/admin.service';
+import { NotificationService } from '../../../core/services/notification.service';
 
 @Component({
   selector: 'app-claims',
@@ -14,6 +15,7 @@ import { AdminApiService } from '../services/admin.service';
 export class Claims {
 
   private adminApi = inject(AdminApiService);
+  private notificationService = inject(NotificationService);
   private refresh$ = new BehaviorSubject<void>(undefined);
 
   claimsList = toSignal(
@@ -30,15 +32,15 @@ export class Claims {
 
   assignOfficer(claim: any) {
     if (!claim.selectedOfficerId) {
-      alert('Please select an officer first');
+      this.notificationService.showWarning('Please select an officer first');
       return;
     }
     this.adminApi.assignClaimsOfficer(claim.id, parseInt(claim.selectedOfficerId, 10)).subscribe({
       next: () => {
-        alert('Officer assigned successfully!');
+        this.notificationService.showSuccess('Officer assigned successfully!');
         this.refresh$.next(); // Instantly refresh
       },
-      error: (err) => { alert('Failed to assign officer.'); console.error(err); }
+      error: (err) => { this.notificationService.showError('Failed to assign officer.'); console.error(err); }
     });
   }
 }

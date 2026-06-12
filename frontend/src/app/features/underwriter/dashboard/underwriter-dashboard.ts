@@ -5,17 +5,20 @@ import { Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 import { UnderwriterService } from '../services/underwriter.service';
+import { UiService } from '../../../core/services/ui.service';
+import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-underwriter-dashboard',
   standalone: true,
-  imports: [RouterModule],
+  imports: [RouterModule, CommonModule],
   templateUrl: './underwriter-dashboard.html'
 })
 export class UnderwriterDashboard {
 
   private service = inject(UnderwriterService);
   private router = inject(Router);
+  public uiService = inject(UiService);
 
   // Load subscriptions via toSignal — auto-triggers re-render when HTTP responds
   private allSubs = toSignal(

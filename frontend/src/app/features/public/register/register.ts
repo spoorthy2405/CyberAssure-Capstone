@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 
 import { RouterModule, Router } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
@@ -19,16 +19,14 @@ export class Register implements OnInit {
     showPassword = false;
     showConfirm = false;
 
+    // 6 primary insurance sectors aligned with policy catalog
     industries = [
+        'IT / SaaS',
         'Banking',
         'Healthcare',
-        'E-commerce',
-        'IT / SaaS',
+        'Retail',
         'Manufacturing',
-        'Education',
-        'Government',
-        'Media',
-        'Other'
+        'Education'
     ];
 
     companySizes = [
@@ -48,11 +46,9 @@ export class Register implements OnInit {
         'Over ₹250 Crore'
     ];
 
-    constructor(
-        private fb: FormBuilder,
-        private http: HttpClient, 
-        private router: Router
-    ) { }
+    private fb = inject(FormBuilder);
+    private http = inject(HttpClient);
+    private router = inject(Router);
 
     ngOnInit(): void {
         this.registerForm = this.fb.group({
@@ -71,6 +67,99 @@ export class Register implements OnInit {
             agreeTerms: [false, Validators.requiredTrue],
             agreeData: [false, Validators.requiredTrue]
         }, { validators: this.passwordMatchValidator });
+    }
+
+    isAutofilling = false;
+    autofillSuccess = false;
+    detectedNicCode = '';
+    detectedNicDesc = '';
+
+    // NIC Code mappings for 6 sectors
+    private sectorNicMap: { [key: string]: { code: string; desc: string } } = {
+        'IT / SaaS': { code: 'NIC 62', desc: 'Computer Programming, Consultancy & Related Activities' },
+        'Banking': { code: 'NIC 64', desc: 'Financial Service Activities, Except Insurance & Pension' },
+        'Healthcare': { code: 'NIC 86', desc: 'Human Health Activities' },
+        'Retail': { code: 'NIC 47', desc: 'Retail Trade, Except Motor Vehicles & Motorcycles' },
+        'Manufacturing': { code: 'NIC 28', desc: 'Manufacture of Machinery & Equipment' },
+        'Education': { code: 'NIC 85', desc: 'Education Activities' }
+    };
+
+    checkGstin() {
+        const regNo = this.registerForm.get('registrationNumber')?.value;
+        if (!regNo || regNo.length < 5) return;
+        
+        this.isAutofilling = true;
+        this.autofillSuccess = false;
+        this.detectedNicCode = '';
+        this.detectedNicDesc = '';
+        
+        setTimeout(() => {
+            this.isAutofilling = false;
+            this.autofillSuccess = true;
+            
+            // Simulating Indian GSTIN / MCA / NIC database parsing logic for all 6 sectors
+            let simulatedName = "Nexora Technologies Private Limited";
+            let simulatedAddress = "Plot 42, Cyber Gateway, Hitec City, Hyderabad, Telangana - 500081";
+            let simulatedWebsite = "https://nexoratech.com";
+            let simulatedIndustry = "IT / SaaS";
+            let simulatedRevenue = "₹10 Crore - ₹50 Crore";
+            let simulatedSize = "51–200 employees";
+
+            const lower = regNo.toLowerCase();
+
+            if (lower.includes('bank') || lower.includes('bfsi') || lower.includes('fin')) {
+                simulatedName = "Imperial Trust Mutual Finance Corp";
+                simulatedAddress = "Nariman Point, Marine Drive, Mumbai, Maharashtra - 400021";
+                simulatedWebsite = "https://imperialtrust.co.in";
+                simulatedIndustry = "Banking";
+                simulatedRevenue = "₹50 Crore - ₹250 Crore";
+                simulatedSize = "1000+ employees";
+            } else if (lower.includes('health') || lower.includes('med') || lower.includes('hosp')) {
+                simulatedName = "Apollo BioLabs Specialty Hospital";
+                simulatedAddress = "Bannerghatta Main Road, Bengaluru, Karnataka - 560076";
+                simulatedWebsite = "https://apollobiolabs.org";
+                simulatedIndustry = "Healthcare";
+                simulatedRevenue = "₹50 Crore - ₹250 Crore";
+                simulatedSize = "201–1000 employees";
+            } else if (lower.includes('retail') || lower.includes('shop') || lower.includes('ecom')) {
+                simulatedName = "ShopSphere India Retail Pvt. Ltd.";
+                simulatedAddress = "Connaught Place, Block F, New Delhi - 110001";
+                simulatedWebsite = "https://shopsphere.in";
+                simulatedIndustry = "Retail";
+                simulatedRevenue = "₹10 Crore - ₹50 Crore";
+                simulatedSize = "201–1000 employees";
+            } else if (lower.includes('mfg') || lower.includes('manuf') || lower.includes('prod')) {
+                simulatedName = "Vistara Heavy Industries Ltd.";
+                simulatedAddress = "MIDC Industrial Area, Pune, Maharashtra - 411018";
+                simulatedWebsite = "https://vistaraheavy.com";
+                simulatedIndustry = "Manufacturing";
+                simulatedRevenue = "Over ₹250 Crore";
+                simulatedSize = "1000+ employees";
+            } else if (lower.includes('edu') || lower.includes('univ') || lower.includes('school')) {
+                simulatedName = "Vedanta Academy of Sciences & Technology";
+                simulatedAddress = "Electronic City Phase II, Bengaluru, Karnataka - 560100";
+                simulatedWebsite = "https://vedantaacademy.edu.in";
+                simulatedIndustry = "Education";
+                simulatedRevenue = "₹1 Crore - ₹10 Crore";
+                simulatedSize = "51–200 employees";
+            }
+
+            // Set NIC code based on detected industry
+            const nicInfo = this.sectorNicMap[simulatedIndustry];
+            if (nicInfo) {
+                this.detectedNicCode = nicInfo.code;
+                this.detectedNicDesc = nicInfo.desc;
+            }
+            
+            this.registerForm.patchValue({
+                companyName: simulatedName,
+                companyAddress: simulatedAddress,
+                companyWebsite: simulatedWebsite,
+                industry: simulatedIndustry,
+                annualRevenue: simulatedRevenue,
+                companySize: simulatedSize
+            });
+        }, 1200);
     }
 
     passwordMatchValidator(control: AbstractControl): ValidationErrors | null {

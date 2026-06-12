@@ -1,10 +1,7 @@
-import 'zone.js';
-import 'zone.js/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Sidebar } from './sidebar';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
-import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 describe('Sidebar', () => {
   let component: Sidebar;
@@ -14,7 +11,7 @@ describe('Sidebar', () => {
     await TestBed.configureTestingModule({
       imports: [Sidebar],
       providers: [
-        { provide: AuthService, useValue: { logout: vi.fn() } },
+        { provide: AuthService, useValue: { logout: jasmine.createSpy('logout') } },
         provideRouter([])
       ]
     })

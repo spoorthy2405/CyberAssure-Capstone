@@ -1,5 +1,3 @@
-import 'zone.js';
-import 'zone.js/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -7,7 +5,6 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { Login } from './login';
 import { AuthService } from '../../../core/services/auth.service';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 describe('Login Component', () => {
   let component: Login;
@@ -16,8 +13,8 @@ describe('Login Component', () => {
 
   beforeEach(async () => {
     authServiceMock = {
-      login: vi.fn(),
-      redirectByRole: vi.fn(),
+      login: jasmine.createSpy('login'),
+      redirectByRole: jasmine.createSpy('redirectByRole'),
     };
 
     await TestBed.configureTestingModule({
@@ -40,7 +37,7 @@ describe('Login Component', () => {
   it('should call authService.login on valid form submission', async () => {
     fixture.detectChanges();
     const mockResponse = { token: 'test-token', role: 'ROLE_ADMIN', email: 'test@test.com' };
-    authServiceMock.login.mockReturnValue(of(mockResponse));
+    authServiceMock.login.and.returnValue(of(mockResponse));
 
     component.loginForm.controls['email'].setValue('test@test.com');
     component.loginForm.controls['password'].setValue('password123');
@@ -57,7 +54,7 @@ describe('Login Component', () => {
 
   it('should show error message on login failure', async () => {
     fixture.detectChanges();
-    authServiceMock.login.mockReturnValue(throwError(() => ({ error: { message: 'Invalid credentials' } })));
+    authServiceMock.login.and.returnValue(throwError(() => ({ error: { message: 'Invalid credentials' } })));
 
     component.loginForm.controls['email'].setValue('test@test.com');
     component.loginForm.controls['password'].setValue('wrong-password');

@@ -30,10 +30,14 @@ public class ClaimController {
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'CLAIMS_OFFICER', 'ADMIN')")
     public ResponseEntity<Claim> getClaim(@PathVariable Long id) {
-        // Implement get logic. Currently used via general lists, but good to have.
-        // Returning null for now to just show endpoint exists, can implement full lookup
-        // later.
-        return ResponseEntity.ok(null);
+        System.out.println(">>> DEBUG: Fetching Full Claim for ID: " + id);
+        Claim claim = claimService.getClaimById(id);
+        if (claim == null) {
+             System.out.println(">>> DEBUG: Claim Service returned NULL for ID: " + id);
+        } else {
+             System.out.println(">>> DEBUG: Successfully retrieved Claim #" + claim.getId() + " with Incident: " + (claim.getIncident() != null ? claim.getIncident().getId() : "NONE"));
+        }
+        return ResponseEntity.ok(claim);
     }
 
     // GET CLAIM ASSESSMENT

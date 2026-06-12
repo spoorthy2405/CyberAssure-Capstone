@@ -33,6 +33,11 @@ export class CustomerService {
         return this.http.post<RiskAssessmentDto>(`${this.base}/customer/apply`, data);
     }
 
+    // AI-powered risk preview (no DB persist) — used by policy application modal
+    previewRisk(data: any): Observable<any> {
+        return this.http.post<any>(`${this.base}/risk/preview`, data);
+    }
+
     // Subscriptions
     getSubscriptions(): Observable<PolicySubscriptionDto[]> {
         return this.http.get<PolicySubscriptionDto[]>(`${this.base}/subscriptions/my`);
@@ -54,6 +59,10 @@ export class CustomerService {
     // Claims
     getClaims(): Observable<ClaimDto[]> {
         return this.http.get<ClaimDto[]>(`${this.base}/claims/my`);
+    }
+
+    getClaimById(id: number): Observable<ClaimDto> {
+        return this.http.get<ClaimDto>(`${this.base}/claims/${id}`);
     }
 
     fileClaim(data: any): Observable<ClaimDto> {

@@ -11,18 +11,23 @@ export class UnderwriterService {
     private API = "http://localhost:8080/api/v1/subscriptions";
     private http = inject(HttpClient);
 
-    // GET only subscriptions assigned to this underwriter
     getMyAssignedSubscriptions(): Observable<PolicySubscriptionDto[]> {
         return this.http.get<PolicySubscriptionDto[]>(`${this.API}/assigned-to-me`);
     }
 
-    // REVIEW decision — full plan data
     reviewSubscription(id: number, data: any): Observable<PolicySubscriptionDto> {
         return this.http.put<PolicySubscriptionDto>(`${this.API}/${id}/review`, data);
     }
 
-    // Securely view/download proof documents
     downloadProof(url: string): Observable<Blob> {
         return this.http.get(url, { responseType: 'blob' });
+    }
+
+    copilotAnalyze(subscriptionId: number): Observable<any> {
+        return this.http.get<any>(`${this.API}/${subscriptionId}/copilot-analyze`);
+    }
+
+    summarizeDocs(subscriptionId: number): Observable<any[]> {
+        return this.http.get<any[]>(`${this.API}/${subscriptionId}/summarize-docs`);
     }
 }

@@ -2,7 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { authInterceptor } from './auth.interceptor';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 describe('authInterceptor', () => {
   let httpMock: HttpTestingController;

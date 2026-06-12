@@ -48,6 +48,47 @@
           'bg-red-900/50 text-red-400 border-red-500/30': s.status === 'REJECTED'
         }" class="border text-xs font-bold px-3 py-1 rounded-full">{{ s.status | uppercase }}</span>
           </div>
+          <!-- Visual Pipeline Tracking -->
+          <div class="my-5 bg-slate-900/60 rounded-xl p-4 border border-slate-700/30">
+            <div class="flex items-center justify-between max-w-2xl mx-auto flex-wrap sm:flex-nowrap gap-y-4">
+              @for (step of getPipelineSteps(s.status); track step; let idx = $index; let last = $last) {
+                <div class="flex items-center flex-1 min-w-[80px]">
+                  <div class="flex flex-col items-center flex-1">
+                    <div class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] transition-all"
+                      [ngClass]="{
+                        'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20': step.state === 'completed',
+                        'bg-blue-600 text-white ring-4 ring-blue-500/30 animate-pulse': step.state === 'active',
+                        'bg-rose-500 text-white shadow-lg shadow-rose-500/20': step.state === 'failed',
+                        'bg-slate-800 text-slate-500 border border-slate-700': step.state === 'pending'
+                      }">
+                      @if (step.state === 'completed') { ✓ }
+                      @else if (step.state === 'failed') { ✕ }
+                      @else { {{ idx + 1 }} }
+                    </div>
+                    <span class="text-[9px] font-bold mt-1.5 uppercase tracking-wider text-center"
+                      [ngClass]="{
+                        'text-emerald-400': step.state === 'completed',
+                        'text-blue-400': step.state === 'active',
+                        'text-rose-400': step.state === 'failed',
+                        'text-slate-500': step.state === 'pending'
+                      }">
+                      {{ step.label }}
+                    </span>
+                  </div>
+                  @if (!last) {
+                    <div class="hidden sm:block h-[1px] flex-1 mx-2"
+                      [ngClass]="{
+                        'bg-emerald-500': step.state === 'completed',
+                        'bg-rose-500': step.state === 'failed',
+                        'bg-slate-700': step.state !== 'completed' && step.state !== 'failed'
+                      }">
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+
           <!-- Meta Grid -->
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
             <div>
@@ -88,8 +129,13 @@
             }
             @if (s.approvedBy) {
               <div>
-                <p class="text-xs text-slate-500 uppercase tracking-wider mb-1">Underwriter</p>
+                <p class="text-xs text-slate-500 uppercase tracking-wider mb-1">Finalized By</p>
                 <p class="font-semibold text-white">{{ s.approvedBy?.fullName }}</p>
+              </div>
+            } @else if (s.assignedUnderwriter) {
+              <div>
+                <p class="text-xs text-slate-500 uppercase tracking-wider mb-1">Assigned Underwriter</p>
+                <p class="font-semibold text-white">{{ s.assignedUnderwriter?.fullName }}</p>
               </div>
             }
           </div>
@@ -101,9 +147,25 @@
             </div>
           }
           @if (s.status === 'REJECTED') {
-            <div
-              class="bg-red-900/20 border border-red-500/30 rounded-lg p-3 text-sm text-red-300 mb-3">
-              ❌ Rejected: {{ s.rejectionReason || 'No reason provided.' }}
+            <div class="bg-red-900/20 border border-red-500/30 rounded-xl p-5 mb-3 space-y-3">
+              <div class="flex items-start gap-2.5 text-sm text-red-300">
+                <span class="text-base">❌</span>
+                <div>
+                  <div class="font-bold">Application Declined</div>
+                  <div class="mt-0.5 text-xs text-red-400 font-medium">Reason: {{ s.rejectionReason || 'No reason provided.' }}</div>
+                </div>
+              </div>
+              <div class="border-t border-red-500/20 pt-3">
+                <span class="text-[10px] font-bold text-red-400 uppercase tracking-widest block mb-2">💡 AI Recommended Improvement Roadmap</span>
+                <ul class="space-y-1 text-xs text-slate-300">
+                  @for (tip of getImprovementTips(s); track tip) {
+                    <li class="flex items-start gap-2 font-medium">
+                      <span class="text-emerald-500">✓</span>
+                      {{ tip }}
+                    </li>
+                  }
+                </ul>
+              </div>
             </div>
           }
           @if (s.status === 'PENDING_PAYMENT') {
@@ -128,81 +190,706 @@
 
   <!-- Review Plan & Pay Modal -->
   @if (selectedPlan) {
+    <style>
+    .modal {
+      background: var(--color-background-primary, #ffffff);
+      border-radius: var(--border-radius-lg, 16px);
+      border: 0.5px solid var(--color-border-tertiary, #e5e2db);
+      width: 100%;
+      max-width: 600px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      max-height: 90vh;
+      overflow: hidden;
+    }
+    .mh {
+      padding: 1.25rem 1.5rem 1rem;
+      border-bottom: 0.5px solid var(--color-border-tertiary, #e5e2db);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-shrink: 0;
+    }
+    .policy-ref {
+      font-size: 11px;
+      color: var(--color-text-secondary, #4a5568);
+      margin: 0 0 2px;
+      font-family: var(--font-mono, 'JetBrains Mono', monospace);
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin: 0 0 2px;
+      color: var(--color-text-primary, #002b49);
+    }
+    .modal-sub {
+      font-size: 12px;
+      color: var(--color-text-secondary, #4a5568);
+      margin: 0;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: #E1F5EE;
+      color: #085041;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .mb {
+      padding: 1.25rem 1.5rem;
+      overflow-y: auto;
+      flex-grow: 1;
+    }
+    .section {
+      margin-bottom: 1.25rem;
+    }
+    .sh {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--color-text-secondary, #4a5568);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .info-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .info-box {
+      background: var(--color-background-secondary, #f9f8f6);
+      border-radius: var(--border-radius-md, 8px);
+      padding: 10px 12px;
+      border: 1px solid var(--color-border-tertiary, #e5e2db);
+    }
+    .ib-label {
+      font-size: 11px;
+      color: var(--color-text-secondary, #4a5568);
+      margin-bottom: 3px;
+      font-weight: 500;
+    }
+    .ib-val {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--color-text-primary, #002b49);
+    }
+    .ib-val.accent {
+      color: #800020;
+    }
+    .ib-val.red {
+      color: #991b1b;
+    }
+    .ib-sub {
+      font-size: 11px;
+      color: var(--color-text-secondary, #4a5568);
+      margin-top: 1px;
+    }
+    .divider {
+      border: none;
+      border-top: 0.5px solid var(--color-border-tertiary, #e5e2db);
+      margin: 1rem 0;
+    }
+    .cover-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 0.5px solid var(--color-border-tertiary, #e5e2db);
+      font-size: 13px;
+    }
+    .cover-row:last-child {
+      border-bottom: none;
+    }
+    .cover-name {
+      color: var(--color-text-primary, #002b49);
+      font-weight: 600;
+      flex: 1;
+    }
+    .cover-sub {
+      font-size: 11px;
+      color: var(--color-text-secondary, #4a5568);
+      margin-top: 1px;
+    }
+    .cover-amt {
+      font-weight: 600;
+      color: var(--color-text-primary, #002b49);
+      white-space: nowrap;
+      margin-left: 12px;
+    }
+    .cover-bar-bg {
+      height: 4px;
+      background: var(--color-background-secondary, #f9f8f6);
+      border-radius: 2px;
+      margin-top: 5px;
+      width: 100%;
+    }
+    .cover-bar {
+      height: 4px;
+      border-radius: 2px;
+      background: #800020;
+    }
+    .risk-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 0.5px solid var(--color-border-tertiary, #e5e2db);
+      font-size: 12px;
+    }
+    .risk-row:last-child {
+      border-bottom: none;
+    }
+    .risk-label {
+      flex: 1;
+      color: var(--color-text-secondary, #4a5568);
+      font-weight: 500;
+    }
+    .risk-pill {
+      font-size: 11px;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    .r-med {
+      background: #FAEEDA;
+      color: #633806;
+    }
+    .r-low {
+      background: #E1F5EE;
+      color: #085041;
+    }
+    .r-high {
+      background: #FCEBEB;
+      color: #791F1F;
+    }
+    .excl-item {
+      display: flex;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 0.5px solid var(--color-border-tertiary, #e5e2db);
+      font-size: 12px;
+      color: var(--color-text-secondary, #4a5568);
+    }
+    .excl-item:last-child {
+      border-bottom: none;
+    }
+    .uw-box {
+      background: var(--color-background-secondary, #f9f8f6);
+      border-radius: var(--border-radius-md, 8px);
+      padding: 12px 14px;
+      border: 1px solid var(--color-border-tertiary, #e5e2db);
+    }
+    .uw-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .uw-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #f1ede9;
+      color: #800020;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid var(--color-border-tertiary, #e5e2db);
+    }
+    .uw-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-text-primary, #002b49);
+    }
+    .uw-role {
+      font-size: 11px;
+      color: var(--color-text-secondary, #4a5568);
+    }
+    .uw-note {
+      font-size: 12px;
+      color: var(--color-text-secondary, #4a5568);
+      line-height: 1.6;
+    }
+    .improve-row {
+      display: flex;
+      gap: 10px;
+      background: var(--color-background-secondary, #f9f8f6);
+      border-radius: var(--border-radius-md, 8px);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      align-items: flex-start;
+      border: 1px solid var(--color-border-tertiary, #e5e2db);
+    }
+    .improve-row:last-child {
+      margin-bottom: 0;
+    }
+    .improve-action {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-text-primary, #002b49);
+      margin-bottom: 2px;
+    }
+    .improve-saving {
+      font-size: 12px;
+      color: #085041;
+      font-weight: 600;
+    }
+    .improve-note {
+      font-size: 11px;
+      color: var(--color-text-secondary, #4a5568);
+    }
+    .decl-box {
+      background: var(--color-background-secondary, #f9f8f6);
+      border-radius: var(--border-radius-md, 8px);
+      padding: 10px 14px;
+      font-size: 11px;
+      color: var(--color-text-secondary, #4a5568);
+      line-height: 1.6;
+      margin-bottom: 1rem;
+      border: 1px solid var(--color-border-tertiary, #e5e2db);
+    }
+    .check-line {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      font-size: 12px;
+      color: var(--color-text-secondary, #4a5568);
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+    .mf {
+      padding: 1rem 1.5rem;
+      border-top: 0.5px solid var(--color-border-tertiary, #e5e2db);
+      display: flex;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--color-background-primary, #ffffff);
+      flex-shrink: 0;
+    }
+    .mf-note {
+      font-size: 11px;
+      color: var(--color-text-secondary, #4a5568);
+    }
+    .btn-dl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: var(--border-radius-md, 8px);
+      border: 1px solid var(--color-border-secondary, #cbd5e1);
+      background: var(--color-background-primary, #ffffff);
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--color-text-primary, #002b49);
+      font-weight: 600;
+    }
+    .btn-dl:hover {
+      background: var(--color-background-secondary, #f9f8f6);
+    }
+    .btn-cancel {
+      padding: 8px 16px;
+      border-radius: var(--border-radius-md, 8px);
+      border: 1px solid var(--color-border-secondary, #cbd5e1);
+      background: var(--color-background-primary, #ffffff);
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--color-text-secondary, #4a5568);
+      font-weight: 600;
+    }
+    .btn-cancel:hover {
+      background: var(--color-background-secondary, #f9f8f6);
+    }
+    .btn-pay {
+      padding: 8px 20px;
+      border-radius: var(--border-radius-md, 8px);
+      border: none;
+      background: #800020;
+      color: #fff !important;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-pay:hover {
+      background: #66001a;
+    }
+    .btn-pay:disabled {
+      background: #cbd5e1 !important;
+      color: #94a3b8 !important;
+      cursor: not-allowed;
+    }
+    .score-ring-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 0;
+    }
+    .score-detail {
+      flex: 1;
+    }
+    .score-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+      color: var(--color-text-secondary, #4a5568);
+    }
+    .score-bar-bg {
+      background: var(--color-border-tertiary, #e5e2db);
+      border-radius: 4px;
+      height: 5px;
+      margin-bottom: 8px;
+    }
+    .score-bar-fill {
+      height: 5px;
+      border-radius: 4px;
+    }
+    </style>
+
     <div class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div class="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
-        <div class="p-5 border-b border-slate-700 flex justify-between items-center bg-slate-800/80 sticky top-0">
-          <h2 class="text-xl font-bold text-white">Review Final Policy Plan</h2>
-          <button (click)="closePlan()" class="text-slate-400 hover:text-white transition cursor-pointer text-xl">&times;</button>
+      <div class="modal">
+        
+        <!-- Header -->
+        <div class="mh">
+          <div class="mh-left">
+            <p class="policy-ref">{{ getPolicyRef(selectedPlan) }}</p>
+            <p class="modal-title">Review final policy plan</p>
+            <p class="modal-sub">{{ selectedPlan.customer?.companyName || 'Nexora Technologies Pvt. Ltd.' }} &nbsp;·&nbsp; Effective: {{ getStartDateFormatted(selectedPlan) }}</p>
+          </div>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span class="status-badge"><i class="ti ti-circle-check" style="font-size:14px" aria-hidden="true"></i>UW Approved</span>
+            <button (click)="closePlan()" class="text-slate-400 hover:text-slate-600 transition cursor-pointer text-2xl font-normal" style="border:none; background:none; line-height:1; margin-bottom: 2px;">&times;</button>
+          </div>
         </div>
-        <div class="p-6 overflow-y-auto custom-scrollbar flex-1">
-          <p class="text-slate-300 text-sm mb-6">Our Underwriter has assessed your risk profile and finalized the following customized cyber insurance plan for your business.</p>
-          <div class="bg-slate-900/50 border border-slate-700/50 rounded-xl p-5 mb-5">
-            <h3 class="text-white font-semibold mb-4 text-lg border-b border-slate-700 pb-2">Plan Details</h3>
-            <div class="grid grid-cols-2 gap-y-4 gap-x-6 text-sm">
-              <div>
-                <span class="text-slate-400 block mb-1">Policy Name</span>
-                <span class="text-white font-medium">{{ selectedPlan.policy?.policyName }}</span>
+
+        <!-- Body -->
+        <div class="mb">
+          
+          <!-- Plan Details -->
+          <div class="section">
+            <p class="sh"><i class="ti ti-file-description" aria-hidden="true"></i>Plan details</p>
+            <div class="info-grid" style="margin-bottom:8px">
+              <div class="info-box">
+                <div class="ib-label">Policy name</div>
+                <div class="ib-val" style="font-size:13px">{{ selectedPlan.policy?.policyName }}</div>
               </div>
-              <div>
-                <span class="text-slate-400 block mb-1">Tenure</span>
-                <span class="text-white font-medium">{{ selectedPlan.tenureMonths }} Months</span>
+              <div class="info-box">
+                <div class="ib-label">Policy tenure</div>
+                <div class="ib-val">{{ selectedPlan.tenureMonths || selectedPlan.policy?.durationMonths || 12 }} months</div>
+                <div class="ib-sub">{{ getEffectiveDateRange(selectedPlan) }}</div>
               </div>
-              <div>
-                <span class="text-slate-400 block mb-1">Total Coverage Limit</span>
-                <span class="text-emerald-400 font-bold">{{ coverageFmt(selectedPlan.coverageAmount) }}</span>
+            </div>
+            <div class="info-grid-3">
+              <div class="info-box">
+                <div class="ib-label">Total coverage limit</div>
+                <div class="ib-val accent">{{ coverageFmt(selectedPlan.coverageAmount) }}</div>
               </div>
-              <div>
-                <span class="text-slate-400 block mb-1">Monthly Premium</span>
-                <span class="text-amber-400 font-bold text-lg">₹{{ selectedPlan.calculatedPremium | number }}</span>
+              <div class="info-box">
+                <div class="ib-label">Monthly premium</div>
+                <div class="ib-val red">₹{{ selectedPlan.calculatedPremium | number }}</div>
+                <div class="ib-sub">+ 18% GST</div>
+              </div>
+              <div class="info-box">
+                <div class="ib-label">Annual premium</div>
+                <div class="ib-val">₹{{ (selectedPlan.calculatedPremium * 12) | number }}</div>
+                <div class="ib-sub">incl. all taxes</div>
               </div>
             </div>
           </div>
-          <div class="bg-slate-900/50 border border-slate-700/50 rounded-xl p-5 mb-5">
-            <h3 class="text-white font-semibold mb-4 text-lg border-b border-slate-700 pb-2">Advanced Terms</h3>
-            <div class="grid grid-cols-2 gap-y-4 gap-x-6 text-sm mb-4">
-              <div>
-                <span class="text-slate-400 block mb-1">Deductible (Your share per claim)</span>
-                <span class="text-white font-medium">{{ selectedPlan.deductible ? '₹' + (selectedPlan.deductible | number) : 'Standard' }}</span>
-              </div>
-              <div>
-                <span class="text-slate-400 block mb-1">Per-Incident Limit</span>
-                <span class="text-white font-medium">{{ selectedPlan.policyLimit ? '₹' + (selectedPlan.policyLimit | number) : 'Same as coverage' }}</span>
-              </div>
-            </div>
-            @if (selectedPlan.exclusions) {
-              <div>
-                <span class="text-slate-400 block mb-1 text-sm">Specific Exclusions</span>
-                <p class="text-white text-sm bg-slate-800 p-3 rounded-lg">{{ selectedPlan.exclusions }}</p>
-              </div>
-            }
-            @if (selectedPlan.underwriterNotes) {
-              <div class="mt-4">
-                <span class="text-slate-400 block mb-1 text-sm">Underwriter Notes</span>
-                <p class="text-slate-300 text-sm italic">{{ selectedPlan.underwriterNotes }}</p>
+
+          <div class="divider"></div>
+
+          <!-- Coverage Breakdown -->
+          <div class="section">
+            <p class="sh"><i class="ti ti-shield-check" aria-hidden="true"></i>Coverage breakdown</p>
+            @for (item of getCoverageBreakdown(selectedPlan); track item) {
+              <div class="cover-row">
+                <div style="flex:1">
+                  <div class="cover-name">{{ item.name }}</div>
+                  <div class="cover-sub">{{ item.desc }}</div>
+                  <div class="cover-bar-bg">
+                    <div class="cover-bar" [style.width.%]="item.pct"></div>
+                  </div>
+                </div>
+                <div class="cover-amt">₹{{ item.amount | number }}</div>
               </div>
             }
           </div>
+
+          <div class="divider"></div>
+
+          <!-- Advanced Terms -->
+          <div class="section">
+            <p class="sh"><i class="ti ti-settings" aria-hidden="true"></i>Advanced terms</p>
+            <div class="info-grid" style="margin-bottom:8px">
+              <div class="info-box">
+                <div class="ib-label">Deductible (your share per claim)</div>
+                <div class="ib-val">₹{{ selectedPlan.deductible | number }}</div>
+                <div class="ib-sub">Applied per incident event</div>
+              </div>
+              <div class="info-box">
+                <div class="ib-label">Per-incident limit</div>
+                <div class="ib-val">₹{{ (selectedPlan.policyLimit || selectedPlan.coverageAmount * 0.8) | number }}</div>
+                <div class="ib-sub">Max payout per single incident</div>
+              </div>
+              <div class="info-box">
+                <div class="ib-label">Waiting period</div>
+                <div class="ib-val">15 days</div>
+                <div class="ib-sub">From policy effective date</div>
+              </div>
+              <div class="info-box">
+                <div class="ib-label">Claim intimation window</div>
+                <div class="ib-val">48 hours</div>
+                <div class="ib-sub">From incident discovery</div>
+              </div>
+            </div>
+            <div style="background:var(--color-background-secondary); border-radius:var(--border-radius-md, 8px); padding: 10px 14px; border: 1px solid var(--color-border-tertiary, #e5e2db);">
+              <div style="font-size:11px;font-weight:500;color:var(--color-text-secondary);margin-bottom:6px">Specific exclusions for this policy</div>
+              @for (excl of getExclusionsList(selectedPlan); track excl) {
+                <div class="excl-item">
+                  <span style="color:var(--color-text-danger);flex-shrink:0;margin-right:4px;">✕</span>
+                  <span>{{ excl }}</span>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- Risk Assessment Summary -->
+          <div class="section">
+            <p class="sh"><i class="ti ti-chart-bar" aria-hidden="true"></i>Risk assessment summary</p>
+            <div class="score-ring-wrap">
+              <div style="flex-shrink:0;text-align:center">
+                <svg width="72" height="72" viewBox="0 0 72 72">
+                  <circle cx="36" cy="36" r="28" fill="none" stroke="#f1ede9" stroke-width="8"/>
+                  <circle cx="36" cy="36" r="28" fill="none" stroke="#800020" stroke-width="8"
+                          stroke-dasharray="176" [attr.stroke-dashoffset]="getStrokeDashOffset(getSecurityScore(selectedPlan))"
+                          stroke-linecap="round" transform="rotate(-90 36 36)"/>
+                  <text x="36" y="42" text-anchor="middle" font-size="16" font-weight="600" fill="#800020">{{ getSecurityScore(selectedPlan) }}</text>
+                </svg>
+                <div style="font-size:10px;color:var(--color-text-secondary);margin-top:2px">Security score</div>
+              </div>
+              <div class="score-detail">
+                @for (control of getRiskControls(selectedPlan); track control) {
+                  <div class="score-row">
+                    <span>{{ control.label }}</span>
+                    <span [class]="control.class">{{ control.status }}</span>
+                  </div>
+                  <div class="score-bar-bg">
+                    <div class="score-bar-fill" [style.width.%]="control.pct" [class]="control.barClass"></div>
+                  </div>
+                }
+              </div>
+            </div>
+            <div style="margin-top:8px">
+              <div class="risk-row">
+                <span class="risk-label">Overall risk band</span>
+                <span class="risk-pill" [class]="getRiskBandClass(selectedPlan.riskAssessment?.riskLevel)">
+                  {{ getRiskBandLabel(selectedPlan.riskAssessment?.riskLevel) }}
+                </span>
+              </div>
+              <div class="risk-row">
+                <span class="risk-label">Industry sector risk</span>
+                <span class="risk-pill" [class]="getIndustryRiskClass(selectedPlan)">{{ getIndustryRisk(selectedPlan) }}</span>
+              </div>
+              <div class="risk-row">
+                <span class="risk-label">Data sensitivity</span>
+                <span class="risk-pill" [class]="getDataSensitivityClass(selectedPlan)">{{ getDataSensitivity(selectedPlan) }}</span>
+              </div>
+              <div class="risk-row">
+                <span class="risk-label">Third-party exposure</span>
+                <span class="risk-pill" [class]="getThirdPartyExposureClass(selectedPlan)">{{ getThirdPartyExposure(selectedPlan) }}</span>
+              </div>
+              <div class="risk-row">
+                <span class="risk-label">Claims history</span>
+                <span class="risk-pill" [class]="getClaimsHistoryClass(selectedPlan)">{{ getClaimsHistory(selectedPlan) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- Underwriter Notes -->
+          <div class="section">
+            <p class="sh"><i class="ti ti-user-check" aria-hidden="true"></i>Underwriter notes</p>
+            <div class="uw-box">
+              <div class="uw-header">
+                <div class="uw-avatar">{{ getUnderwriterInitials(selectedPlan) }}</div>
+                <div>
+                  <div class="uw-name">{{ getUnderwriterName(selectedPlan) }}</div>
+                  <div class="uw-role">Senior Underwriter · Cyber Risk · CyberAssure</div>
+                </div>
+                <div style="margin-left:auto;font-size:11px;color:var(--color-text-secondary)">{{ getUnderwriterDate(selectedPlan) }}</div>
+              </div>
+              <div class="uw-note">{{ getUnderwriterNotes(selectedPlan) }}</div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- AI Renewal Roadmap -->
+          <div class="section">
+            <p class="sh"><i class="ti ti-sparkles" aria-hidden="true"></i>AI: how to improve your premium at renewal</p>
+            @for (road of getImprovementRoadmap(selectedPlan); track road) {
+              <div class="improve-row">
+                <i [class]="road.icon" style="font-size:18px;color:#800020;flex-shrink:0;margin-top:1px" aria-hidden="true"></i>
+                <div>
+                  <div class="improve-action">{{ road.action }}</div>
+                  <div class="improve-saving">{{ road.saving }}</div>
+                  <div class="improve-note">{{ road.note }}</div>
+                </div>
+              </div>
+            }
+            @if (getImprovementRoadmap(selectedPlan).length === 0) {
+              <div class="improve-row">
+                <i class="ti ti-sparkles" style="font-size:18px;color:#800020;flex-shrink:0;margin-top:1px" aria-hidden="true"></i>
+                <div>
+                  <div class="improve-action">Premium optimization complete</div>
+                  <div class="improve-saving">Maximum discounts applied</div>
+                  <div class="improve-note">Your security posture is fully optimized! Maintain these controls to keep your premium low.</div>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- Declaration -->
+          <div class="decl-box">
+            By proceeding to pay, {{ selectedPlan.customer?.companyName || 'Nexora Technologies Pvt. Ltd.' }} confirms that all information provided during the application is true and accurate, that no material facts have been withheld, and that this policy is accepted on the terms and conditions stated above including all exclusions and sub-limits. Any misrepresentation may void this policy.
+          </div>
+          <div class="check-line" style="margin-bottom: 8px;">
+            <input type="checkbox" id="agreeTerms" [(ngModel)]="termsTicked" style="width:auto;flex-shrink:0;margin-top:2px"/>
+            <label for="agreeTerms">I have read and accept the <a href="javascript:void(0)" (click)="openTerms()" style="color:#002b49;text-decoration:underline;font-weight:600">Terms & Conditions</a>, exclusions, and declaration on behalf of my organisation.</label>
+          </div>
+          <div class="check-line">
+            <input type="checkbox" id="agreePrivacy" [(ngModel)]="privacyTicked" style="width:auto;flex-shrink:0;margin-top:2px"/>
+            <label for="agreePrivacy">I agree to the <a href="javascript:void(0)" (click)="openPrivacy()" style="color:#002b49;text-decoration:underline;font-weight:600">Privacy Policy</a> and data handling terms.</label>
+          </div>
+
         </div>
+
         <!-- Footer -->
-        <div class="p-5 border-t border-slate-700 bg-slate-800/80 flex justify-between items-center shrink-0">
-          <span class="text-sm text-slate-400">By paying, you accept the above terms.</span>
-          <div class="space-x-3 flex">
-            <button (click)="closePlan()" class="px-5 py-2.5 rounded-lg font-semibold text-slate-300 hover:text-white transition">Cancel</button>
-            <button (click)="payPlan()" [disabled]="paying"
-              class="bg-blue-600 hover:bg-blue-500 disabled:bg-blue-800 disabled:text-blue-300 text-white font-semibold px-6 py-2.5 rounded-lg transition flex items-center justify-center min-w-[120px]">
+        <div class="mf">
+          <span class="mf-note">Ref: {{ getPolicyRef(selectedPlan) }} &nbsp;·&nbsp; IRDAI Reg. No. 142</span>
+          <div style="display:flex;gap:8px">
+            <button class="btn-dl" (click)="downloadPdf(selectedPlan)"><i class="ti ti-download" style="font-size:14px" aria-hidden="true"></i> Download PDF</button>
+            <button class="btn-cancel" (click)="closePlan()">Cancel</button>
+            <button class="btn-pay" (click)="payPlan()" [disabled]="paying || !termsTicked || !privacyTicked">
               @if (!paying) {
-                <span>Pay & Activate</span>
+                <span>Pay & Activate ↗</span>
               }
               @if (paying) {
-                <span class="flex items-center gap-2">
-                  <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                <span class="flex items-center justify-center gap-1.5">
+                  <span class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                   Processing...
                 </span>
               }
             </button>
           </div>
         </div>
+
       </div>
     </div>
   }
+
+  <!-- Terms & Conditions Modal -->
+  @if (showTermsModal) {
+    <div class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col" style="max-height: 85vh; border: 1px solid var(--color-border-tertiary, #e5e2db);">
+        <div class="px-6 py-5 border-b border-gray-200 flex justify-between items-center bg-gray-50 flex-shrink-0">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800" style="color: #002b49;">CyberAssure Terms & Conditions</h2>
+            <p class="text-xs text-slate-500 mt-1">Effective Date: January 1, 2026</p>
+          </div>
+          <button (click)="closeTerms()" class="text-slate-400 hover:text-slate-600 transition p-2 rounded-full hover:bg-slate-200">
+            <i class="ti ti-x text-xl" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="px-8 py-6 overflow-y-auto text-sm text-slate-600 leading-relaxed space-y-6 flex-grow">
+          <div>
+            <h3 class="text-base font-bold text-slate-800 mb-2">1. Agreement to Terms</h3>
+            <p>By purchasing, accessing, or using the CyberAssure insurance products and related digital services ("Services"), you agree to be bound by these Terms and Conditions ("Terms"). These Terms constitute a legally binding agreement between you (the "Insured" or "Organization") and CyberAssure Insurance ("Company"). If you do not agree to these Terms, you may not proceed with purchasing or accessing the Services.</p>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-800 mb-2">2. Policy Limits & Sub-limits</h3>
+            <p>The total liability of the Company under this policy shall not exceed the aggregate limit of liability stated in the declarations page. Certain coverages are subject to sub-limits, which are part of and not in addition to the aggregate limit. Payouts are further subject to applicable deductibles and coinsurance provisions as defined in your policy documents.</p>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-800 mb-2">3. Continuous Monitoring & Security Posture</h3>
+            <p>As a condition of coverage, the Insured must maintain the security controls and minimum standards declared during the application process. CyberAssure reserves the right to perform continuous, non-intrusive security posture assessments throughout the policy period. Material degradation in the organization's security posture may result in a review of terms or adjustment of premiums upon renewal.</p>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-800 mb-2">4. Claims Intimation Window</h3>
+            <p>All claims or suspected cyber incidents must be reported to CyberAssure within the exact timeframe specified in your policy schedule (typically 48-72 hours) following the discovery of the incident. Failure to report within this window may prejudice the Company's rights and result in denial of the claim.</p>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-800 mb-2">5. General Exclusions</h3>
+            <p>This policy does not cover bodily injury, property damage (except where explicitly scheduled as physical damage resulting from a cyber event), intentional fraudulent or criminal acts by executive officers, war, or infrastructure failures not under the direct control of the Insured.</p>
+          </div>
+        </div>
+        <div class="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end flex-shrink-0">
+          <button (click)="closeTerms()" class="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold rounded-lg transition shadow-sm" style="background-color: #002b49;">I Understand & Close</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Privacy Policy Modal -->
+  @if (showPrivacyModal) {
+    <div class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col" style="max-height: 85vh; border: 1px solid var(--color-border-tertiary, #e5e2db);">
+        <div class="px-6 py-5 border-b border-gray-200 flex justify-between items-center bg-gray-50 flex-shrink-0">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800" style="color: #002b49;">Privacy Policy & Data Handling</h2>
+            <p class="text-xs text-slate-500 mt-1">Effective Date: January 1, 2026</p>
+          </div>
+          <button (click)="closePrivacy()" class="text-slate-400 hover:text-slate-600 transition p-2 rounded-full hover:bg-slate-200">
+            <i class="ti ti-x text-xl" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="px-8 py-6 overflow-y-auto text-sm text-slate-600 leading-relaxed space-y-6 flex-grow">
+          <div>
+            <h3 class="text-base font-bold text-slate-800 mb-2">1. Data Collection</h3>
+            <p>CyberAssure collects necessary business and security-related information to underwrite your cyber insurance policy, provide accurate risk assessments, and deliver our services. This includes organizational details, IT infrastructure telemetry, self-reported security controls, and publicly available threat intelligence data.</p>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-800 mb-2">2. Use of Information & AI Processing</h3>
+            <p>Your data is utilized to evaluate risk, calculate premiums, process claims, and provide automated recommendations for improving your security posture. We employ advanced Artificial Intelligence (AI) and Machine Learning models to analyze telemetry and threat patterns. These models are designed to enhance risk accuracy and provide actionable insights without exposing individual identifiable data to third parties.</p>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-800 mb-2">3. Data Sharing & Third Parties</h3>
+            <p>We do not sell your organizational or security data. Data may be securely shared with trusted third-party incident response partners, reinsurers, and legal counsel only to the extent necessary to fulfill our obligations under your policy (e.g., during a cyber claim or forensics investigation).</p>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-800 mb-2">4. Data Security</h3>
+            <p>We implement industry-leading technical, administrative, and physical safeguards to protect the data you entrust to us. This includes end-to-end encryption, strict access controls, and regular external security audits to ensure compliance with relevant data protection regulations.</p>
+          </div>
+        </div>
+        <div class="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end flex-shrink-0">
+          <button (click)="closePrivacy()" class="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold rounded-lg transition shadow-sm" style="background-color: #002b49;">I Understand & Close</button>
+        </div>
+      </div>
+    </div>
+  }
+
 </div>

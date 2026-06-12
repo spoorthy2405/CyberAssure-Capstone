@@ -1,0 +1,54 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -----------------< com.cyberassure:CyberAssureProject >-----------------
+[INFO] Building CyberAssureProject 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ CyberAssureProject ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 0 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.11.0:compile (default-compile) @ CyberAssureProject ---
+[INFO] Changes detected - recompiling the module! :source
+[INFO] Compiling 80 source files with javac [debug release 17] to target\classes
+[INFO] Annotation processing is enabled because one or more processors were found
+  on the class path. A future release of javac may disable annotation processing
+  unless at least one processor is specified by name (-processor), or a search
+  path is specified (--processor-path, --processor-module-path), or annotation
+  processing is enabled explicitly (-proc:only, -proc:full).
+  Use -Xlint:-options to suppress this message.
+  Use -proc:none to disable annotation processing.
+[INFO] -------------------------------------------------------------
+[WARNING] COMPILATION WARNING : 
+[INFO] -------------------------------------------------------------
+[WARNING] /D:/CyberAssureProject/src/main/java/com/cyberassure/cyberassureproject/entity/CyberPolicy.java:[56,21] @Builder will ignore the initializing expression entirely. If you want the initializing expression to serve as default, add @Builder.Default. If it is not supposed to be settable during building, make the field final.
+[WARNING] /D:/CyberAssureProject/src/main/java/com/cyberassure/cyberassureproject/entity/CyberPolicy.java:[58,27] @Builder will ignore the initializing expression entirely. If you want the initializing expression to serve as default, add @Builder.Default. If it is not supposed to be settable during building, make the field final.
+[WARNING] /D:/CyberAssureProject/src/main/java/com/cyberassure/cyberassureproject/entity/RiskAssessment.java:[45,27] @Builder will ignore the initializing expression entirely. If you want the initializing expression to serve as default, add @Builder.Default. If it is not supposed to be settable during building, make the field final.
+[INFO] 3 warnings 
+[INFO] -------------------------------------------------------------
+[INFO] -------------------------------------------------------------
+[ERROR] COMPILATION ERROR : 
+[INFO] -------------------------------------------------------------
+[ERROR] /D:/CyberAssureProject/src/main/java/com/cyberassure/cyberassureproject/service/ChatbotService.java:[46,32] cannot find symbol
+  symbol:   method advisor(org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor)
+  location: variable advisorSpec of type org.springframework.ai.chat.client.ChatClient.AdvisorSpec
+[INFO] 1 error
+[INFO] -------------------------------------------------------------
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  13.877 s
+[INFO] Finished at: 2026-03-29T13:24:04+05:30
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.11.0:compile (default-compile) on project CyberAssureProject: Compilation failure
+[ERROR] /D:/CyberAssureProject/src/main/java/com/cyberassure/cyberassureproject/service/ChatbotService.java:[46,32] cannot find symbol
+[ERROR]   symbol:   method advisor(org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor)
+[ERROR]   location: variable advisorSpec of type org.springframework.ai.chat.client.ChatClient.AdvisorSpec
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

@@ -37,6 +37,11 @@ export const CUSTOMER_ROUTES: Routes = [
                     .then(m => m.Claims)
             },
             {
+                path: 'profile',
+                loadComponent: () => import('./profile/profile')
+                    .then(m => m.Profile)
+            },
+            {
                 path: '',
                 redirectTo: 'dashboard',
                 pathMatch: 'full'

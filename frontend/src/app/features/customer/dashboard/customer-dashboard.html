@@ -1,26 +1,26 @@
-<div class="px-6 py-8 min-h-screen bg-slate-900 text-white">
+<div class="px-4 py-6 md:px-6 md:py-8 min-h-screen bg-slate-900 text-white">
 
   <!-- ═══════════════════ HEADER ═══════════════════ -->
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
     <div>
-      <h1 class="text-4xl font-bold tracking-tight text-white">Welcome back, {{ (stats()?.customerName || '').split(' ')[0] || 'there' }}</h1>
-      <p class="text-slate-400 text-base mt-2">{{ today }} · {{ stats()?.customerCompany }} · {{
-      stats()?.customerIndustry }}</p>
+      <h1 class="text-2xl md:text-4xl font-bold tracking-tight text-white">Welcome back, {{ (dashboardData()?.customerName || '').split(' ')[0] || 'there' }}</h1>
+      <p class="text-slate-400 text-base mt-2">{{ today }} · {{ dashboardData()?.customerCompany }} · {{
+      dashboardData()?.customerIndustry }}</p>
     </div>
     <div class="flex gap-2 flex-wrap">
-      @if (stats()?.subscriptionStatus === 'APPROVED' || stats()?.subscriptionStatus === 'ACTIVE') {
+      @if (dashboardData()?.subscriptionStatus === 'APPROVED' || dashboardData()?.subscriptionStatus === 'ACTIVE') {
         <span
           class="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm font-semibold px-4 py-2 rounded-full">
           <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>Policy Active
         </span>
       }
-      @if (stats()?.subscriptionStatus === 'PENDING') {
+      @if (dashboardData()?.subscriptionStatus === 'PENDING') {
         <span
           class="flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-sm font-semibold px-4 py-2 rounded-full">
           Pending Underwriter Review
         </span>
       }
-      @if (stats()?.subscriptionStatus === 'NONE') {
+      @if (dashboardData()?.subscriptionStatus === 'NONE') {
         <span
           class="flex items-center gap-2 bg-slate-700/50 border border-slate-600 text-slate-400 text-sm font-semibold px-4 py-2 rounded-full">
           No Active Policy
@@ -39,8 +39,8 @@
 
   @if (!loading()) {
     <!-- ═══════════════════ STAT CARDS ═══════════════════ -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-      <div class="bg-slate-800/60 border border-slate-700/50 rounded-2xl p-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div class="bg-slate-800/60 border border-slate-700/50 rounded-2xl p-4 md:p-6">
         <div class="flex items-center justify-between mb-4">
           <p class="text-sm font-semibold uppercase tracking-wider text-slate-400">Total Coverage</p>
           <div class="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center border border-blue-500/30">
@@ -57,7 +57,7 @@
             <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
           </div>
         </div>
-        <p class="text-3xl font-bold text-white">{{ stats()?.activeClaimsCount ?? 0 }}</p>
+        <p class="text-3xl font-bold text-white">{{ dashboardData()?.activeClaimsCount ?? 0 }}</p>
         <p class="text-sm text-slate-500 mt-2">Pending review</p>
       </div>
       <div class="bg-slate-800/60 border border-slate-700/50 rounded-2xl p-6">
@@ -82,21 +82,21 @@
       </div>
     </div>
     <!-- ═══════════════════ MAIN CONTENT GRID ═══════════════════ -->
-    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <!-- ── LEFT COLUMN (2/3 width) ── -->
-      <div class="xl:col-span-2 space-y-6">
+      <div class="lg:col-span-2 space-y-6">
         <!-- POLICY CARD -->
         <div class="bg-slate-800/60 border border-slate-700/50 rounded-2xl">
           <div class="flex items-center justify-between px-6 py-5 border-b border-slate-700/50">
             <h2 class="font-bold text-white text-xl">Active Policy</h2>
-            @if (stats()?.subscriptionStatus !== 'NONE') {
+            @if (dashboardData()?.subscriptionStatus !== 'NONE') {
 <span [ngClass]="{
-              'bg-emerald-900/50 text-emerald-400 border-emerald-500/30': stats()?.subscriptionStatus === 'APPROVED' || stats()?.subscriptionStatus === 'ACTIVE',
-              'bg-amber-900/50 text-amber-400 border-amber-500/30': stats()?.subscriptionStatus === 'PENDING'
-            }" class="border text-sm font-bold px-3 py-1.5 rounded-full">{{ stats()?.subscriptionStatus }}</span>
+              'bg-emerald-900/50 text-emerald-400 border-emerald-500/30': dashboardData()?.subscriptionStatus === 'APPROVED' || dashboardData()?.subscriptionStatus === 'ACTIVE',
+              'bg-amber-900/50 text-amber-400 border-amber-500/30': dashboardData()?.subscriptionStatus === 'PENDING'
+            }" class="border text-sm font-bold px-3 py-1.5 rounded-full">{{ dashboardData()?.subscriptionStatus }}</span>
             }
           </div>
-          @if (stats()?.subscriptionStatus === 'NONE') {
+          @if (dashboardData()?.subscriptionStatus === 'NONE') {
             <div class="p-8 text-center">
               <p class="text-5xl mb-4 text-slate-600 font-serif font-black italic">No Policy</p>
               <h3 class="font-semibold text-white text-xl mb-2">No Policy Yet</h3>
@@ -107,7 +107,7 @@
               Policies →</button>
             </div>
           }
-          @if (stats()?.subscriptionStatus !== 'NONE') {
+          @if (dashboardData()?.subscriptionStatus !== 'NONE') {
             <div class="p-6">
               <div class="flex flex-col sm:flex-row sm:items-center gap-5 mb-8">
                 <div
@@ -115,9 +115,9 @@
                   <svg class="w-8 h-8 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
                 </div>
                 <div>
-                  <h3 class="font-bold text-white text-2xl">{{ stats()?.activePolicyName }}</h3>
+                  <h3 class="font-bold text-white text-2xl">{{ dashboardData()?.activePolicyName }}</h3>
                   <p class="text-base text-slate-400 mt-1">ID: <span class="font-mono text-slate-300">{{
-                  stats()?.activePolicyId }}</span></p>
+                  dashboardData()?.activePolicyId }}</span></p>
                 </div>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -127,22 +127,22 @@
                 </div>
                 <div class="bg-slate-900/50 rounded-xl p-4 border border-slate-700/50">
                   <p class="text-sm font-semibold text-slate-500 mb-1">Start Date</p>
-                  <p class="text-base font-semibold text-white">{{ stats()?.policyStartDate || '—' }}</p>
+                  <p class="text-base font-semibold text-white">{{ dashboardData()?.policyStartDate || '—' }}</p>
                 </div>
                 <div class="bg-slate-900/50 rounded-xl p-4 border border-slate-700/50">
                   <p class="text-sm font-semibold text-slate-500 mb-1">Valid Until</p>
-                  <p class="text-base font-semibold text-white">{{ stats()?.policyEndDate || '—' }}</p>
+                  <p class="text-base font-semibold text-white">{{ dashboardData()?.policyEndDate || '—' }}</p>
                 </div>
                 <div class="bg-slate-900/50 rounded-xl p-4 border border-slate-700/50">
                   <p class="text-sm font-semibold text-slate-500 mb-1">Underwriter</p>
-                  <p class="text-base font-semibold text-white">{{ stats()?.assignedUnderwriterName }}</p>
+                  <p class="text-base font-semibold text-white">{{ dashboardData()?.assignedUnderwriterName }}</p>
                 </div>
               </div>
               <!-- Renewal Warning -->
-              @if (stats()?.daysToRenewal != null && stats()?.daysToRenewal! <= 60 && stats()?.daysToRenewal! > 0) {
+              @if (dashboardData()?.daysToRenewal != null && dashboardData()?.daysToRenewal! <= 60 && dashboardData()?.daysToRenewal! > 0) {
                 <div
                   class="mt-4 flex items-center justify-between bg-amber-900/20 border border-amber-500/30 rounded-xl p-3">
-                  <p class="text-sm text-amber-300">Renewal due in <strong>{{ stats()?.daysToRenewal }}
+                  <p class="text-sm text-amber-300">Renewal due in <strong>{{ dashboardData()?.daysToRenewal }}
                   days</strong></p>
                   <button
                     class="bg-amber-500 hover:bg-amber-400 text-black font-semibold text-xs px-3 py-1.5 rounded-lg transition">Renew
@@ -150,7 +150,7 @@
                 </div>
               }
               <!-- APPROVED: Comprehensive Drafted Plan Details -->
-              @if (stats()?.subscriptionStatus === 'APPROVED' || stats()?.subscriptionStatus === 'ACTIVE') {
+              @if (dashboardData()?.subscriptionStatus === 'APPROVED' || dashboardData()?.subscriptionStatus === 'ACTIVE') {
                 <div
                   class="mt-5 bg-emerald-900/10 border border-emerald-500/20 rounded-2xl p-6">
                   <div class="flex items-center justify-between mb-5">
@@ -158,9 +158,9 @@
                       class="text-sm font-bold text-emerald-400 uppercase tracking-widest flex items-center gap-2">
                       Finalized Policy Drafting
                     </h4>
-                    <span
-                      class="px-3 py-1 bg-emerald-500/20 text-emerald-400 text-xs font-bold rounded-lg border border-emerald-500/30">
-                      UNDERWRITER APPROVED
+                    <span [ngClass]="getStatusColor(dashboardData().subscriptionStatus)"
+                      class="px-3 py-1 rounded-full text-xs font-semibold border uppercase tracking-wider">
+                      {{ (dashboardData().subscriptionStatus || 'PENDING').toUpperCase() }}
                     </span>
                   </div>
                   <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
@@ -206,7 +206,7 @@
                       </div>
                     }
                     <!-- Notes -->
-                    @if (stats()?.underwriterNotes) {
+                    @if (dashboardData()?.underwriterNotes) {
                       <div>
                         <div
                           class="text-xs text-slate-500 uppercase font-semibold mb-2 flex items-center gap-1.5">
@@ -214,7 +214,7 @@
                         </div>
                         <div
                           class="text-xs text-slate-400 italic bg-slate-900/50 rounded-xl px-4 py-3 border border-slate-700/50">
-                          "{{stats()?.underwriterNotes}}"
+                          "{{dashboardData()?.underwriterNotes}}"
                         </div>
                       </div>
                     }
@@ -225,7 +225,7 @@
           }
         </div>
         <!-- REJECTED Policy Banner -->
-        @if (stats()?.subscriptionStatus === 'REJECTED') {
+        @if (dashboardData()?.subscriptionStatus === 'REJECTED') {
           <div
             class="bg-red-900/20 border border-red-500/40 rounded-2xl p-6">
             <div class="flex items-start gap-4">
@@ -233,13 +233,13 @@
               <div>
                 <h3 class="font-bold text-red-300 text-lg">Policy Application Rejected</h3>
                 <p class="text-sm text-red-400 mt-1">Your policy application for
-                  <strong>{{stats()?.activePolicyName}}</strong> was not approved.
+                  <strong>{{dashboardData()?.activePolicyName}}</strong> was not approved.
                 </p>
-                @if (stats()?.rejectionReason) {
+                @if (dashboardData()?.rejectionReason) {
                   <div
                     class="mt-3 bg-red-900/30 border border-red-500/30 rounded-xl px-4 py-2">
                     <div class="text-xs text-red-400 mb-1">Reason</div>
-                    <div class="text-sm text-white">{{stats()?.rejectionReason}}</div>
+                    <div class="text-sm text-white">{{dashboardData()?.rejectionReason}}</div>
                   </div>
                 }
                 <p class="text-sm text-slate-400 mt-3">You may apply for a different policy or contact
@@ -283,22 +283,22 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (c of claimsList(); track c) {
+                  @for (c of claimsList(); track (c.id || $index)) {
                     <tr
                       class="border-b border-slate-700/30 hover:bg-slate-700/20 transition">
-                      <td class="px-6 py-4 font-mono text-blue-400 font-bold">#{{ c.id }}</td>
-                      <td class="px-4 py-4 text-white font-medium">{{ c.incident?.incidentType || '—' }}</td>
-                      <td class="px-4 py-4 text-emerald-400 font-bold">₹{{ c.claimAmount | number }}
+                      <td class="px-6 py-4 font-mono text-blue-700 font-bold">#{{ c.id }}</td>
+                      <td class="px-4 py-4 text-slate-800 font-semibold">{{ c.incident?.incidentType || '—' }}</td>
+                      <td class="px-4 py-4 text-emerald-700 font-bold">₹{{ c.claimAmount | number }}
                       </td>
                       <td class="px-4 py-4">
                                         <span [ngClass]="{
-                      'bg-amber-900/50 text-amber-400 border-amber-600/30': c.status === 'PENDING',
-                      'bg-emerald-900/50 text-emerald-400 border-emerald-600/30': c.status === 'APPROVED',
-                      'bg-red-900/50 text-red-400 border-red-600/30': c.status === 'REJECTED'
-                    }" class="border text-sm font-bold px-3 py-1.5 rounded-full">{{ c.status }}</span>
+                       'bg-amber-900/50 text-amber-400 border-amber-600/30': (c.status || '').toUpperCase() === 'PENDING' || (c.status || '').toUpperCase() === 'UNDER_INVESTIGATION',
+                       'bg-emerald-900/50 text-emerald-400 border-emerald-600/30': (c.status || '').toUpperCase() === 'APPROVED' || (c.status || '').toUpperCase() === 'SETTLED',
+                       'bg-red-900/50 text-red-400 border-red-600/30': (c.status || '').toUpperCase() === 'REJECTED'
+                     }" class="border text-sm font-bold px-3 py-1.5 rounded-full">{{ (c.status && c.status.trim() ? c.status : 'PENDING').toUpperCase() }}</span>
                       </td>
-                      <td class="px-4 py-4 text-slate-400">{{ c.filedAt | date:'mediumDate' }}</td>
-                      <td class="px-6 py-4 text-slate-400">{{ c.reviewedBy?.fullName || '—' }}</td>
+                      <td class="px-4 py-4 text-slate-600">{{ parseDate(c.filedAt) | date:'mediumDate' }}</td>
+                      <td class="px-6 py-4 text-slate-600">{{ c.reviewedBy?.fullName || '—' }}</td>
                     </tr>
                   }
                 </tbody>
@@ -325,7 +325,7 @@
               </svg>
               <p class="font-bold text-xl mt-2" [style.color]="riskColor()">{{ riskLevel() }}</p>
               <p class="text-xs text-slate-500">Cyber Risk Level</p>
-              @if (!stats()?.latestRiskScore) {
+              @if (!dashboardData()?.latestRiskScore) {
                 <div class="text-center mt-4">
                   <p class="text-slate-400 text-xs mb-3">No risk assessment completed yet.</p>
                   <button routerLink="/customer/policies"
@@ -335,6 +335,56 @@
               }
             </div>
           </div>
+
+          <!-- SECURITY IMPROVEMENT ROADMAP -->
+          <div class="bg-slate-800/60 border border-slate-700/50 rounded-2xl p-6 mt-6">
+            <h2 class="font-bold text-white text-lg mb-2">Security Improvement Roadmap</h2>
+            <p class="text-xs text-slate-400 mb-4">Complete these tasks to reduce your cyber risk score and unlock lower premiums.</p>
+            
+            <div class="space-y-4">
+              <!-- Item 1: MFA -->
+              <div class="bg-slate-900/50 border border-slate-700/50 rounded-xl p-4 flex items-start gap-3">
+                <input type="checkbox" [checked]="savingsMFA()" (change)="savingsMFA.set(!savingsMFA())" class="mt-1 accent-blue-600 rounded">
+                <div>
+                  <h4 class="text-xs font-bold text-white">Implement Multi-Factor Authentication (MFA)</h4>
+                  <p class="text-[10px] text-slate-400 mt-1">Potential Risk Reduction: <span class="text-emerald-400 font-semibold">12%</span></p>
+                  <p class="text-[10px] text-emerald-400 font-bold">Estimated Savings: ₹45,000</p>
+                </div>
+              </div>
+
+              <!-- Item 2: ISO 27001 -->
+              <div class="bg-slate-900/50 border border-slate-700/50 rounded-xl p-4 flex items-start gap-3">
+                <input type="checkbox" [checked]="savingsISO()" (change)="savingsISO.set(!savingsISO())" class="mt-1 accent-blue-600 rounded">
+                <div>
+                  <h4 class="text-xs font-bold text-white">Implement ISO 27001 Registration</h4>
+                  <p class="text-[10px] text-slate-400 mt-1">Potential Risk Reduction: <span class="text-emerald-400 font-semibold">18%</span></p>
+                  <p class="text-[10px] text-emerald-400 font-bold">Estimated Savings: ₹70,000</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PREMIUM SAVINGS SIMULATOR -->
+          <div class="bg-slate-800/60 border border-slate-700/50 rounded-2xl p-6 mt-6">
+            <h2 class="font-bold text-white text-lg mb-2">Premium Savings Simulator</h2>
+            <p class="text-xs text-slate-400 mb-4">Simulate how implementing security controls decreases your policy premium rates.</p>
+            
+            <div class="bg-slate-900/80 rounded-xl p-4 border border-slate-700/50 space-y-3">
+              <div class="flex justify-between items-center text-xs">
+                <span class="text-slate-400">Current Base Premium:</span>
+                <span class="text-white font-semibold">{{ premiumDisplay() }}</span>
+              </div>
+              <div class="flex justify-between items-center text-xs border-b border-slate-700 pb-2">
+                <span class="text-slate-400">Simulated Savings:</span>
+                <span class="text-emerald-400 font-bold">- ₹{{ simulatedSavings() | number }}</span>
+              </div>
+              <div class="flex justify-between items-center text-sm pt-1">
+                <span class="text-white font-bold">Simulated New Premium:</span>
+                <span class="text-emerald-400 font-extrabold text-lg">₹{{ simulatedPremium() | number }}</span>
+              </div>
+            </div>
+            <p class="text-[10px] text-slate-500 italic mt-3 text-center">Taxes and administrative fees are calculated upon final underwriter sign-off.</p>
+          </div>
           <!-- Removed Quick Actions from here since it's now in the layout sidebar -->
         </div>
       </div>
@@ -343,8 +393,8 @@
     <!-- ═══════════════════ FILE CLAIM MODAL ═══════════════════ -->
     @if (showClaimModal()) {
       <div
-        class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-lg shadow-2xl">
+        class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-lg shadow-2xl h-fit max-h-[95vh] overflow-y-auto">
           <div class="flex items-center justify-between p-6 border-b border-slate-700">
             <h3 class="font-bold text-xl text-white">File a New Claim</h3>
             <button (click)="closeClaimModal()"

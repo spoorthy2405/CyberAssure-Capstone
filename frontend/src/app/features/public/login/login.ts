@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -12,16 +12,13 @@ import { AuthService } from '../../../core/services/auth.service';
     styleUrl: './login.css'
 })
 export class Login implements OnInit {
-    loginForm!: FormGroup;
+    private authService = inject(AuthService);
+    private fb = inject(FormBuilder);
 
+    loginForm!: FormGroup;
     loading = false;
     errorMsg = '';
     showPassword = false;
-
-    constructor(
-        private authService: AuthService,
-        private fb: FormBuilder
-    ) { }
 
     ngOnInit(): void {
         this.loginForm = this.fb.group({

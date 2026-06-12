@@ -84,4 +84,20 @@ public class AuthService {
                                 .build();
         }
 
+        public void changePassword(String email, com.cyberassure.cyberassureproject.dto.ChangePasswordRequest request) {
+                if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+                        throw new IllegalArgumentException("New password and confirmation do not match.");
+                }
+
+                User user = userRepository.findByEmail(email)
+                                .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + email));
+
+                if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+                        throw new InvalidCredentialsException("Current password is incorrect.");
+                }
+
+                user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+                userRepository.save(user);
+        }
+
 }

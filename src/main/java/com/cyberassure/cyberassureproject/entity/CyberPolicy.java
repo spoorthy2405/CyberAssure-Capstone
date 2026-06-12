@@ -14,6 +14,10 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+// “It prevents Jackson from serializing Hibernate’s internal proxy fields like
+// hibernateLazyInitializer and handler, ensuring clean JSON output.”
+// It tells Jackson:“While converting Java object → JSON, ignore these
+// properties.”
 @JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
 public class CyberPolicy {
 
@@ -39,6 +43,8 @@ public class CyberPolicy {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    // It creates a separate join table
+    // automatically because a single SQL column can't store a Java List
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "policy_benefits", joinColumns = @JoinColumn(name = "policy_id"))
     @Column(name = "benefit")
@@ -53,7 +59,9 @@ public class CyberPolicy {
     @Column(name = "industry_type")
     private java.util.List<String> applicableTo;
 
+    @Builder.Default
     private Boolean isActive = true;
 
+    @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
 }

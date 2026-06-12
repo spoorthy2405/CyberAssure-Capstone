@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
-
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
+import { UiService } from '../../../core/services/ui.service';
 
 @Component({
   selector: 'app-header',
@@ -19,7 +20,10 @@ export class Header implements OnInit {
 
   showDropdown = false;
 
-  constructor(private authService: AuthService) { }
+  private confirmService = inject(ConfirmService);
+
+  private authService = inject(AuthService);
+  public uiService = inject(UiService);
 
   ngOnInit() {
     // Attempt to pull user info from localStorage if present
@@ -43,9 +47,15 @@ export class Header implements OnInit {
   }
 
   logout() {
-    if (confirm('Are you sure you want to log out?')) {
-      this.authService.logout();
-    }
+    this.confirmService.confirm({
+      title: 'Log Out',
+      message: 'Are you sure you want to log out?',
+      type: 'warning'
+    }).subscribe(res => {
+      if (res) {
+        this.authService.logout();
+      }
+    });
   }
 
 }

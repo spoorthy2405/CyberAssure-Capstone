@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { AdminService } from './admin.service';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { DashboardStatsDto } from '../../shared/models/dashboard.dto';
+import { UserDto } from '../../shared/models/user.dto';
 
 describe('AdminService', () => {
   let service: AdminService;
@@ -31,7 +32,7 @@ describe('AdminService', () => {
   });
 
   it('should fetch dashboard stats', () => {
-    const mockStats = { totalUsers: 10, activePolicies: 5 };
+    const mockStats: DashboardStatsDto = { totalCustomers: 10, totalActivePolicies: 5, totalClaims: 2, totalRevenue: 1000 };
     service.getDashboardStats().subscribe(stats => {
       expect(stats).toEqual(mockStats);
     });
@@ -42,7 +43,7 @@ describe('AdminService', () => {
   });
 
   it('should fetch users', () => {
-    const mockUsers = [{ id: 1, email: 'admin@test.com' }];
+    const mockUsers: any[] = [{ userId: 1, email: 'admin@test.com', fullName: 'Admin', role: { roleName: 'ROLE_ADMIN' } }];
     service.getUsers().subscribe(users => {
       expect(users).toEqual(mockUsers);
     });

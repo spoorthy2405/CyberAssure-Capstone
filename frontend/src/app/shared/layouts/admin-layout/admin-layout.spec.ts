@@ -3,7 +3,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AdminLayout } from './admin-layout';
 import { AuthService } from '../../../core/services/auth.service';
-import { vi } from 'vitest';
 
 describe('AdminLayout', () => {
   let component: AdminLayout;
@@ -13,7 +12,7 @@ describe('AdminLayout', () => {
     await TestBed.configureTestingModule({
       imports: [AdminLayout],
       providers: [
-        { provide: AuthService, useValue: { logout: vi.fn() } },
+        { provide: AuthService, useValue: { logout: jasmine.createSpy('logout') } },
         provideRouter([])
       ]
     })

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { toSignal, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, of, switchMap, tap } from 'rxjs';
 import { AdminApiService } from '../services/admin.service';
+import { NotificationService } from '../../../core/services/notification.service';
 
 @Component({
   standalone: true,
@@ -13,6 +14,7 @@ import { AdminApiService } from '../services/admin.service';
 export class AdminSubscriptions {
 
   private api = inject(AdminApiService);
+  private notificationService = inject(NotificationService);
 
   filterStatus = signal('ALL');
   showAssignModal = signal(false);
@@ -82,7 +84,7 @@ export class AdminSubscriptions {
       },
       error: (err: any) => {
         this.assigning.set(false);
-        alert('Error: ' + (err?.error?.message || err?.message || 'Assignment failed.'));
+        this.notificationService.showError('Error: ' + (err?.error?.message || err?.message || 'Assignment failed.'));
       }
     });
   }

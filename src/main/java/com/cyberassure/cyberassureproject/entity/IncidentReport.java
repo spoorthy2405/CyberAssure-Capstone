@@ -3,6 +3,7 @@ package com.cyberassure.cyberassureproject.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonFormat;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -29,6 +30,7 @@ public class IncidentReport {
     @Enumerated(EnumType.STRING)
     private IncidentStatus status;
 
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime reportedAt;
 
     @ManyToOne
@@ -36,7 +38,7 @@ public class IncidentReport {
     private User customer;
 
     @ManyToOne
-    @JsonIgnoreProperties({ "customer", "riskAssessment", "policy", "approvedBy" })
+    @JsonIgnoreProperties({ "customer", "riskAssessment", "approvedBy" })
     private PolicySubscription subscription;
 
     @ElementCollection(fetch = FetchType.EAGER)

@@ -2,8 +2,482 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   BASE & PAGE LAYOUT
+   ========================================================================== */
 body {
-    background: #0B1220;
-    color: white;
-    font-family: Inter, sans-serif;
+    background: #f9f8f6 !important; /* Crisp, warm Hartford off-white */
+    color: #2d3748 !important;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Force light background on all main container classes and hardcoded layout panels */
+main,
+.bg-slate-950,
+.bg-slate-900,
+.bg-\[\#0B1220\],
+.bg-\[\#0F172A\],
+.min-h-screen {
+    background-color: #f9f8f6 !important;
+}
+
+/* Fix global transitions for interactive elements */
+a, button, input, select, textarea {
+    transition: all 0.2s ease-in-out;
+}
+
+/* ==========================================================================
+   HEADER / NAVIGATION BAR
+   ========================================================================== */
+header,
+header.bg-\[\#0B1220\],
+header.bg-slate-900 {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #e5e2db !important;
+    color: #002b49 !important;
+}
+
+/* Header text and icon overrides */
+header h1,
+header p,
+header span,
+header div,
+header button {
+    color: #002b49 !important;
+}
+
+/* Subtext/role in header dropdown */
+header p.text-xs,
+header .text-slate-400 {
+    color: #7c776e !important;
+}
+
+/* User initials circle in header */
+header button .bg-blue-500,
+header .bg-blue-500 {
+    background-color: #800020 !important; /* Hartford Burgundy */
+    color: #ffffff !important;
+}
+
+/* ==========================================================================
+   SIDEBARS (Staff and Customer layouts)
+   ========================================================================== */
+app-sidebar > div,
+app-customer-sidebar > div,
+.w-72.bg-slate-900,
+.w-72.bg-\[\#0B1220\],
+.lg\:w-64.bg-slate-900,
+.lg\:w-64.bg-\[\#0B1220\],
+aside {
+    background-color: #002b49 !important; /* Hartford Navy */
+    border-right: 1px solid #001b30 !important;
+    color: #ffffff !important;
+}
+
+/* Logo wrapper in sidebar */
+app-sidebar div.text-white,
+app-customer-sidebar div.text-white,
+app-sidebar .tracking-tight,
+app-customer-sidebar .tracking-tight {
+    color: #ffffff !important;
+}
+
+/* Inactive Sidebar Links */
+app-sidebar nav a,
+app-customer-sidebar nav a,
+app-sidebar nav a.text-slate-400,
+app-customer-sidebar nav a.text-slate-400 {
+    color: #a3b8cc !important; /* Light gray-blue with high readability */
+    background-color: transparent !important;
+    border-left: 4px solid transparent !important;
+}
+
+/* Sidebar Links Hover State */
+app-sidebar nav a:hover,
+app-customer-sidebar nav a:hover {
+    color: #ffffff !important;
+    background-color: #003a63 !important; /* Muted navy highlight */
+}
+
+/* Active Sidebar Link (Hartford Burgundy active indicator) */
+app-sidebar nav a[routerLinkActive*="bg-slate-800"],
+app-customer-sidebar nav a[routerLinkActive*="bg-slate-800"] {
+    background-color: #800020 !important; /* Burgundy */
+    color: #ffffff !important;
+    border-left: 4px solid #ffffff !important; /* Crisp white border accent */
+}
+
+/* Account Settings header in sidebar */
+app-sidebar nav div.border-t,
+app-customer-sidebar nav div.border-t {
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: #a3b8cc !important;
+    opacity: 0.8;
+}
+
+/* Sidebar Logout button */
+app-sidebar button,
+app-customer-sidebar button {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    color: #cbd5e1 !important;
+}
+app-sidebar button:hover,
+app-customer-sidebar button:hover {
+    background-color: #800020 !important; /* Turns burgundy on hover */
+    color: #ffffff !important;
+    border-color: #800020 !important;
+}
+
+/* ==========================================================================
+   CARDS & CONTAINERS
+   ========================================================================== */
+.bg-slate-800,
+.bg-slate-850,
+.bg-slate-800\/30,
+.bg-slate-800\/70,
+.bg-slate-900\/50,
+.bg-slate-900\/40,
+.bg-slate-900\/30,
+.bg-cyan-950\/20,
+.border-slate-800,
+.border-slate-700 {
+    background-color: #ffffff !important; /* Clean white card panels */
+    border: 1px solid #e5e2db !important; /* Fine warm border */
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -1px rgba(0, 0, 0, 0.02) !important;
+}
+
+/* ==========================================================================
+   TYPOGRAPHY & CONTRAST
+   ========================================================================== */
+/* Titles & Headings */
+h1, h2, h3, h4, h5, h6,
+.text-slate-100,
+.text-slate-200 {
+    color: #002b49 !important; /* Hartford Deep Navy */
+    font-weight: 600 !important;
+}
+
+/* Body texts / labels */
+p,
+span,
+.text-slate-300,
+.text-slate-400,
+.text-slate-500,
+.text-slate-600 {
+    color: #4a5568 !important; /* High contrast body slate gray */
+}
+
+/* Stat numbers / Big metrics */
+.text-3xl, .text-4xl, .text-5xl, .text-6xl {
+    color: #002b49 !important;
+}
+
+/* Sub-text labels below values */
+.text-slate-400.mt-1.text-sm,
+.text-slate-400.text-xs {
+    color: #7c776e !important;
+}
+
+/* ==========================================================================
+   BUTTONS & ACTION ELEMENTS
+   ========================================================================== */
+/* Primary Action Buttons (Burgundy) */
+.bg-blue-600,
+.bg-indigo-600 {
+    background-color: #800020 !important; /* Hartford Burgundy */
+    color: #ffffff !important;
+}
+.bg-blue-600:hover,
+.bg-indigo-600:hover {
+    background-color: #66001a !important; /* Darker burgundy hover */
+}
+
+/* Secondary Action Buttons (Navy) */
+.bg-teal-600,
+.bg-teal-700 {
+    background-color: #002b49 !important;
+    color: #ffffff !important;
+}
+.bg-teal-600:hover,
+.bg-teal-700:hover {
+    background-color: #003a63 !important;
+}
+
+/* Ensure text inside button classes is always readable */
+button.text-white,
+button .text-white,
+.btn .text-white,
+a.bg-blue-600,
+.bg-blue-600,
+.bg-blue-700,
+.bg-teal-700,
+.bg-emerald-700,
+.bg-emerald-600,
+.bg-emerald-500,
+.bg-rose-600,
+.bg-red-600 {
+    color: #ffffff !important;
+}
+
+.bg-blue-600 span, .bg-blue-600 svg,
+.bg-blue-700 span, .bg-blue-700 svg,
+.bg-indigo-600 span, .bg-indigo-600 svg,
+.bg-teal-600 span, .bg-teal-600 svg,
+.bg-teal-700 span, .bg-teal-700 svg,
+.bg-emerald-600 span, .bg-emerald-600 svg,
+.bg-emerald-500 span, .bg-emerald-500 svg,
+.bg-rose-600 span, .bg-rose-600 svg,
+.bg-red-600 span, .bg-red-600 svg {
+    color: #ffffff !important;
+}
+
+button:disabled span, button[disabled] span,
+button:disabled svg, button[disabled] svg {
+    color: #94a3b8 !important;
+}
+
+/* General Premium Button Styles */
+button,
+.btn {
+    border-radius: 0.5rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.015em !important;
+}
+
+/* ==========================================================================
+   STATUS BADGES & INDICATORS
+   ========================================================================== */
+/* Text color utilities */
+.text-green-500, 
+.text-emerald-500, 
+.text-emerald-400, 
+.text-green-600, 
+.text-green-400 {
+    color: #166534 !important;
+}
+
+.text-red-500, 
+.text-red-400, 
+.text-red-600 {
+    color: #991b1b !important;
+}
+
+.text-amber-500, 
+.text-amber-400, 
+.text-yellow-500, 
+.text-yellow-400 {
+    color: #b45309 !important;
+}
+
+/* Green Badge / Low Risk */
+.bg-emerald-500\/10,
+.bg-emerald-900\/50,
+.bg-emerald-900\/20,
+.bg-emerald-500\/20 {
+    color: #166534 !important;
+    background-color: #e6f4ea !important;
+    border: 1px solid #bbf7d0 !important;
+}
+
+/* Red Badge / Suspicion */
+.bg-red-500\/10,
+.bg-red-900\/50,
+.bg-red-900\/20,
+.bg-red-500\/20 {
+    color: #991b1b !important;
+    background-color: #fdf2f2 !important;
+    border: 1px solid #fecaca !important;
+}
+
+/* Amber Badge / Pending */
+.bg-amber-500\/10,
+.bg-amber-900\/50,
+.bg-amber-900\/20,
+.bg-amber-500\/20,
+.bg-yellow-500\/10,
+.bg-yellow-900\/50,
+.bg-yellow-900\/20,
+.bg-yellow-500\/20,
+.bg-blue-500\/10 {
+    color: #b45309 !important;
+    background-color: #fef3c7 !important;
+    border: 1px solid #fde68a !important;
+}
+
+/* ==========================================================================
+   INPUTS & TEXTAREAS
+   ========================================================================== */
+input[type="text"], 
+input[type="email"], 
+input[type="password"], 
+input[type="number"], 
+select, 
+textarea {
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #1a202c !important;
+    border-radius: 0.5rem;
+}
+input::placeholder, 
+textarea::placeholder {
+    color: #94a3b8 !important;
+}
+input:focus, 
+select:focus, 
+textarea:focus {
+    border-color: #002b49 !important;
+    box-shadow: 0 0 0 2px rgba(0, 43, 73, 0.1) !important;
+    outline: none !important;
+}
+
+/* ==========================================================================
+   TABLES
+   ========================================================================== */
+th {
+    color: #4a5568 !important;
+    background-color: #f1ede9 !important;
+    font-weight: 600 !important;
+    border-bottom: 2px solid #e5e2db !important;
+}
+tr {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #e5e2db !important;
+}
+tr:hover {
+    background-color: #f9f8f6 !important;
+}
+
+/* ==========================================================================
+   SCROLLBAR & MISC
+   ========================================================================== */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: #f9f8f6;
+}
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+.from-white {
+    --tw-gradient-from: #002b49 !important;
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(0, 43, 73, 0)) !important;
+}
+.to-slate-400 {
+    --tw-gradient-to: #800020 !important;
+}
+
+/* ==========================================================================
+   DARK DIALOG / MODAL / DRAWER CONTRAST FIXES
+   ========================================================================== */
+/* Fix text colors inside any container with hardcoded bg-[#020617] (underwriting portal & drawer) */
+div.bg-\[\#020617\],
+.bg-\[\#020617\],
+[class*="bg-[#020617]"] {
+    color: #e2e8f0 !important;
+}
+
+/* Force headings inside dark modals to be white */
+div.bg-\[\#020617\] h1,
+div.bg-\[\#020617\] h2,
+div.bg-\[\#020617\] h3,
+div.bg-\[\#020617\] h4,
+div.bg-\[\#020617\] h5,
+div.bg-\[\#020617\] .text-white,
+div.bg-\[\#020617\] .text-slate-100 {
+    color: #ffffff !important;
+}
+
+/* Force body and detail texts inside dark modals to be silver-gray for high contrast */
+div.bg-\[\#020617\] p,
+div.bg-\[\#020617\] span,
+div.bg-\[\#020617\] .text-slate-200,
+div.bg-\[\#020617\] .text-slate-300,
+div.bg-\[\#020617\] .text-slate-400 {
+    color: #cbd5e1 !important;
+}
+
+/* Labels and section guides inside dark cards */
+div.bg-\[\#020617\] .text-label,
+div.bg-\[\#020617\] .text-slate-500 {
+    color: #94a3b8 !important;
+}
+
+/* Maintain dark text inside the white footer "Close Report" button */
+div.bg-\[\#020617\] button.bg-white,
+div.bg-\[\#020617\] .bg-white {
+    background-color: #ffffff !important;
+    color: #020617 !important;
+}
+
+/* Prevent inputs inside the dark modal from matching body overrides */
+div.bg-\[\#020617\] input,
+div.bg-\[\#020617\] textarea,
+div.bg-\[\#020617\] select {
+    background-color: #0f172a !important;
+    border: 1px solid #334155 !important;
+    color: #ffffff !important;
+}
+div.bg-\[\#020617\] input:focus,
+div.bg-\[\#020617\] textarea:focus,
+div.bg-\[\#020617\] select:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+}
+
+/* Status level highlights inside underwriting modal */
+div.bg-\[\#020617\] .bg-slate-800\/20 {
+    background-color: rgba(30, 41, 59, 0.4) !important;
+    border: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+div.bg-\[\#020617\] .formal-card {
+    background-color: #0b1329 !important;
+    border: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+div.bg-\[\#020617\] .formal-card h3.text-label {
+    color: #94a3b8 !important;
+}
+
+/* Fix button text and background contrasts inside the dark container */
+div.bg-\[\#020617\] button.text-white,
+div.bg-\[\#020617\] button .text-white,
+div.bg-\[\#020617\] button:hover,
+div.bg-\[\#020617\] button[class*="hover:text-white"]:hover {
+    color: #ffffff !important;
+}
+
+/* Specific button styles for the exports and summaries */
+div.bg-\[\#020617\] button[class*="bg-blue-600/10"],
+div.bg-\[\#020617\] a[class*="bg-blue-600/10"] {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+    color: #ffffff !important;
+}
+div.bg-\[\#020617\] button[class*="bg-blue-600/10"]:hover,
+div.bg-\[\#020617\] a[class*="bg-blue-600/10"]:hover {
+    background-color: #800020 !important; /* Hartford Burgundy */
+    border-color: #800020 !important;
+    color: #ffffff !important;
+}
+
+/* Ensure the Authorize button text is white */
+div.bg-\[\#020617\] button.bg-emerald-600,
+div.bg-\[\#020617\] button.bg-emerald-600:hover {
+    background-color: #10b981 !important; /* Clear emerald green */
+    color: #ffffff !important;
+}
+
+/* Ensure Decline button behaves correctly */
+div.bg-\[\#020617\] button.text-rose-500:hover {
+    background-color: #f43f5e !important; /* Rose red */
+    color: #ffffff !important;
+    border-color: #f43f5e !important;
 }

@@ -9,8 +9,10 @@ public class CreateRiskAssessmentRequest {
     private Boolean encryptionEnabled;
     private Boolean backupAvailable;
     private Boolean mfaEnabled;
+    private Boolean iso27001Certified;
+    private Boolean hasDataPrivacyOfficer;
 
     private Integer previousIncidentCount;
     private Integer employeeCount;
     private Double annualRevenue;
-}
+}

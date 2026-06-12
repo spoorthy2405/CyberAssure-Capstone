@@ -1,11 +1,10 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, ChangeDetectorRef, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, Router, NavigationEnd } from '@angular/router';
 import { CustomerService } from '../services/customer.service';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { catchError, filter, startWith, switchMap, tap } from 'rxjs/operators';
-import { of, BehaviorSubject } from 'rxjs';
+import { catchError, filter, startWith, switchMap, tap, takeUntil } from 'rxjs/operators';
+import { of, BehaviorSubject, Subject } from 'rxjs';
 
 @Component({
     standalone: true,
@@ -15,46 +14,75 @@ import { of, BehaviorSubject } from 'rxjs';
 export class Incidents {
     private service = inject(CustomerService);
     private router = inject(Router);
-
-    private manualRefresh$ = new BehaviorSubject<void>(undefined);
-    private refresh$ = this.router.events.pipe(
-        filter(event => event instanceof NavigationEnd),
-        startWith(null),
-        switchMap(() => this.manualRefresh$)
-    );
+    private cdr = inject(ChangeDetectorRef);
+    private refresh$ = new BehaviorSubject<void>(undefined);
+    private destroy$ = new Subject<void>();
 
     activeTab = signal<'list' | 'report'>('list');
 
     incidentsLoading = signal(true);
-    incidents = toSignal(
-        this.refresh$.pipe(
-            tap(() => this.incidentsLoading.set(true)),
-            switchMap(() => this.service.getMyIncidents().pipe(
-                catchError(() => of([]))
-            )),
-            tap(() => this.incidentsLoading.set(false))
-        ),
-        { initialValue: [] as any[] }
-    );
+    incidents = signal<any[]>([]);
 
     subsLoading = signal(true);
-    subscriptions = toSignal(
-        this.refresh$.pipe(
-            tap(() => this.subsLoading.set(true)),
-            switchMap(() => this.service.getSubscriptions().pipe(
-                catchError(() => of([]))
-            )),
-            tap((subs) => {
+    subscriptions = signal<any[]>([]);
+
+    ngOnInit() {
+        // Trigger on initial load and every navigation (even if same route)
+        this.router.events.pipe(
+            filter(event => event instanceof NavigationEnd),
+            startWith(null),
+            takeUntil(this.destroy$)
+        ).subscribe(() => {
+            this.loadData();
+        });
+
+        // Also trigger on manual refresh subject
+        this.refresh$.pipe(takeUntil(this.destroy$)).subscribe(() => {
+            this.loadData();
+        });
+    }
+
+    ngOnDestroy() {
+        this.destroy$.next();
+        this.destroy$.complete();
+    }
+
+    loadData() {
+        this.incidents.set([]); // Clear current list for visual feedback
+        this.incidentsLoading.set(true);
+        this.subsLoading.set(true);
+        this.cdr.detectChanges();
+
+        this.service.getMyIncidents().pipe(takeUntil(this.destroy$)).subscribe({
+            next: (data: any[]) => {
+                this.incidents.set(data);
+                this.incidentsLoading.set(false);
+                this.cdr.detectChanges();
+            },
+            error: () => {
+                this.incidents.set([]);
+                this.incidentsLoading.set(false);
+                this.cdr.detectChanges();
+            }
+        });
+
+        this.service.getSubscriptions().pipe(takeUntil(this.destroy$)).subscribe({
+            next: (subs: any[]) => {
+                this.subscriptions.set(subs);
                 const activeSubs = subs.filter((s: any) => s.status === 'APPROVED' || s.status === 'ACTIVE');
                 if (activeSubs.length > 0 && !this.formData().subscriptionId) {
                     this.updateFormData('subscriptionId', activeSubs[0].id);
                 }
-                
                 this.subsLoading.set(false);
-            })
-        ),
-        { initialValue: [] as any[] }
-    );
+                this.cdr.detectChanges();
+            },
+            error: () => {
+                this.subscriptions.set([]);
+                this.subsLoading.set(false);
+                this.cdr.detectChanges();
+            }
+        });
+    }
 
     activeSubscriptions = computed(() => {
         return this.subscriptions().filter((s: any) => s.status === 'APPROVED' || s.status === 'ACTIVE');
@@ -114,8 +142,7 @@ export class Incidents {
                 this.formData.set({ incidentType: '', description: '', estimatedLossAmount: null, subscriptionId: this.activeSubscriptions()[0]?.id });
                 this.selectedFiles.set([]);
                 
-                // Force data refetch for incidents
-                this.manualRefresh$.next();
+                this.refresh$.next();
                 
                 // Redirect immediately
                 this.activeTab.set('list');
@@ -128,7 +155,24 @@ export class Incidents {
     }
 
     getStatusColor(status: string) {
-        const map: any = { 'REPORTED': 'bg-amber-500/10 text-amber-400 border-amber-500/30', 'UNDER_INVESTIGATION': 'bg-blue-500/10 text-blue-400 border-blue-500/30', 'CLOSED': 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' };
-        return map[status] || 'bg-amber-500/10 text-amber-400 border-amber-500/30';
+        const s = (status || '').toUpperCase();
+        const map: any = { 
+            'REPORTED': 'bg-amber-500/10 text-amber-400 border-amber-500/30', 
+            'UNDER_INVESTIGATION': 'bg-blue-500/10 text-blue-400 border-blue-500/30', 
+            'CLOSED': 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' 
+        };
+        return map[s] || 'bg-amber-500/10 text-amber-400 border-amber-500/30';
+    }
+
+    parseDate(val: any): any {
+        if (!val) return null;
+        if (Array.isArray(val)) {
+            return new Date(val[0], val[1] - 1, val[2], val[3] || 0, val[4] || 0, val[5] || 0);
+        }
+        if (typeof val === 'string' && val.includes(',')) {
+            const parts = val.split(',').map(Number);
+            return new Date(parts[0], parts[1] - 1, parts[2], parts[3] || 0, parts[4] || 0, parts[5] || 0);
+        }
+        return val;
     }
 }

@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
-import { LoginRequestDto, RegisterRequestDto, AuthResponseDto } from '../../shared/models/auth.dto';
+import { LoginRequestDto, RegisterRequestDto, AuthResponseDto, ChangePasswordRequestDto } from '../../shared/models/auth.dto';
 
 @Injectable({
     providedIn: 'root'
@@ -27,9 +27,15 @@ export class AuthService {
         return this.http.post(`${this.BASE_URL}/register`, data);
     }
 
+    // CHANGE PASSWORD
+    changePassword(data: ChangePasswordRequestDto): Observable<any> {
+        return this.http.post(`${this.BASE_URL}/change-password`, data);
+    }
+
     // LOGOUT
     logout(): void {
         localStorage.clear();
+        sessionStorage.removeItem('chatbot_session_id');
         this.router.navigate(['/login']);
     }
 

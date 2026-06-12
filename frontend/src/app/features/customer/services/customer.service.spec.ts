@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { CustomerService } from './customer.service';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { CyberPolicyDto } from '../../../shared/models/policy.dto';
 
 describe('CustomerService', () => {
   let service: CustomerService;
@@ -42,7 +42,7 @@ describe('CustomerService', () => {
   });
 
   it('should get recommended policies', () => {
-    const mockPolicies = [{ id: 1, name: 'Cyber Basic' }];
+    const mockPolicies: any[] = [{ id: 1, policyName: 'Cyber Basic', coverageLimit: 10000, basePremium: 500, durationMonths: 12, sector: 'IT' }];
     service.getRecommendedPolicies().subscribe(policies => {
       expect(policies).toEqual(mockPolicies);
     });

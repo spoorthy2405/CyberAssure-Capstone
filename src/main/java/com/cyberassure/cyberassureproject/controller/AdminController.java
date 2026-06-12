@@ -53,26 +53,20 @@ public class AdminController {
         Map<String, Object> stats = new HashMap<>();
 
         // USER COUNTS
-        stats.put("totalUsers", userRepository.count());
-        stats.put("totalCustomers", userRepository.findAll().stream()
-                .filter(u -> u.getRole().getRoleName().equals("ROLE_CUSTOMER")).count());
-        stats.put("totalUnderwriters", userRepository.findAll().stream()
-                .filter(u -> u.getRole().getRoleName().equals("ROLE_UNDERWRITER")).count());
-        stats.put("totalClaimsOfficers", userRepository.findAll().stream()
-                .filter(u -> u.getRole().getRoleName().equals("ROLE_CLAIMS_OFFICER")).count());
+        stats.put("totalCustomers", userRepository.countByRoleRoleName("ROLE_CUSTOMER"));
+        stats.put("totalUnderwriters", userRepository.countByRoleRoleName("ROLE_UNDERWRITER"));
+        stats.put("totalClaimsOfficers", userRepository.countByRoleRoleName("ROLE_CLAIMS_OFFICER"));
 
         // POLICY & RISK
         stats.put("totalPolicies", subscriptionRepository.count());
+        stats.put("approvedPolicies", subscriptionRepository.countByStatus(SubscriptionStatus.APPROVED) + subscriptionRepository.countByStatus(SubscriptionStatus.ACTIVE));
         stats.put("riskAssessments", riskRepository.count());
 
         // CLAIM STATS
         stats.put("totalClaims", claimRepository.count());
-        stats.put("activeClaims", claimRepository.findAll().stream()
-                .filter(c -> c.getStatus() == ClaimStatus.PENDING).count());
-        stats.put("approvedClaims", claimRepository.findAll().stream()
-                .filter(c -> c.getStatus() == ClaimStatus.APPROVED).count());
-        stats.put("rejectedClaims", claimRepository.findAll().stream()
-                .filter(c -> c.getStatus() == ClaimStatus.REJECTED).count());
+        stats.put("activeClaims", claimRepository.countByStatus(ClaimStatus.PENDING) + claimRepository.countByStatus(ClaimStatus.UNDER_INVESTIGATION));
+        stats.put("approvedClaims", claimRepository.countByStatus(ClaimStatus.APPROVED) + claimRepository.countByStatus(ClaimStatus.SETTLED));
+        stats.put("rejectedClaims", claimRepository.countByStatus(ClaimStatus.REJECTED));
 
         return ResponseEntity.ok(stats);
     }
@@ -141,10 +135,74 @@ public class AdminController {
 
         Map<String, Object> analytics = new HashMap<>();
 
-        analytics.put("totalRevenue", 14200000);
-        analytics.put("claimsPayout", 3800000);
-        analytics.put("newPolicies", subscriptionRepository.count());
-        analytics.put("resolutionTime", 4.2);
+        // 1. Total Revenue
+        java.math.BigDecimal totalRevenue = subscriptionRepository.sumCalculatedPremiumByStatusIn(java.util.List.of(SubscriptionStatus.ACTIVE, SubscriptionStatus.APPROVED));
+        if (totalRevenue == null) totalRevenue = java.math.BigDecimal.ZERO;
+        analytics.put("totalRevenue", totalRevenue);
+
+        // 2. Claims Payout
+        java.math.BigDecimal claimsPayout = claimRepository.sumSettlementAmountByStatus(ClaimStatus.SETTLED);
+        if (claimsPayout == null) claimsPayout = java.math.BigDecimal.ZERO;
+        analytics.put("claimsPayout", claimsPayout);
+
+        // 3. New Policies (last 30 days)
+        long newPolicies = subscriptionRepository.countByCreatedAtAfter(java.time.LocalDateTime.now().minusDays(30));
+        analytics.put("newPolicies", newPolicies);
+
+        // 4. Resolution Time
+        double resolutionTime = claimRepository.findByStatusIn(java.util.List.of(ClaimStatus.SETTLED, ClaimStatus.APPROVED)).stream()
+                .filter(c -> c.getFiledAt() != null && c.getReviewedAt() != null)
+                .mapToLong(c -> java.time.Duration.between(c.getFiledAt(), c.getReviewedAt()).toDays())
+                .average()
+                .orElse(0.0);
+        analytics.put("resolutionTime", Math.round(resolutionTime * 10.0) / 10.0);
+
+        // 5. Trend Data (Policies vs Claims last 7 months)
+        java.util.List<Integer> policiesTrend = new java.util.ArrayList<>(java.util.Collections.nCopies(7, 0));
+        java.util.List<Integer> claimsTrend = new java.util.ArrayList<>(java.util.Collections.nCopies(7, 0));
+        
+        java.time.LocalDateTime sevenMonthsAgo = java.time.LocalDateTime.now().minusMonths(7);
+        subscriptionRepository.findByCreatedAtAfter(sevenMonthsAgo).stream()
+                .filter(s -> s.getCreatedAt() != null)
+                .forEach(s -> {
+                    int diff = (int) java.time.temporal.ChronoUnit.MONTHS.between(s.getCreatedAt(), java.time.LocalDateTime.now());
+                    if (diff >= 0 && diff < 7) policiesTrend.set(6 - diff, policiesTrend.get(6 - diff) + 1);
+                });
+        claimRepository.findByFiledAtAfter(sevenMonthsAgo).stream()
+                .filter(c -> c.getFiledAt() != null)
+                .forEach(c -> {
+                    int diff = (int) java.time.temporal.ChronoUnit.MONTHS.between(c.getFiledAt(), java.time.LocalDateTime.now());
+                    if (diff >= 0 && diff < 7) claimsTrend.set(6 - diff, claimsTrend.get(6 - diff) + 1);
+                });
+                
+        analytics.put("policiesTrend", policiesTrend);
+        analytics.put("claimsTrend", claimsTrend);
+        
+        // 6. Risk Distribution
+        long lowRisk = subscriptionRepository.countByRiskScoreIsNotNullAndRiskScoreLessThanEqual(40);
+        long medRisk = subscriptionRepository.countByRiskScoreIsNotNullAndRiskScoreBetween(41, 70);
+        long highRisk = subscriptionRepository.countByRiskScoreIsNotNullAndRiskScoreGreaterThan(70);
+        long totalRisk = lowRisk + medRisk + highRisk;
+        totalRisk = totalRisk == 0 ? 1 : totalRisk; // prevent div by zero
+        
+        analytics.put("riskLowPct", (lowRisk * 100) / totalRisk);
+        analytics.put("riskMedPct", (medRisk * 100) / totalRisk);
+        analytics.put("riskHighPct", (highRisk * 100) / totalRisk);
+        analytics.put("totalRiskProfiles", lowRisk + medRisk + highRisk);
+
+        // 7. Underwriting Performance
+        java.util.List<Map<String, Object>> performanceList = new java.util.ArrayList<>();
+        for (CyberPolicy p : adminService.getAllCyberPolicies()) {
+            long total = subscriptionRepository.findAll().stream().filter(s -> s.getPolicy().getId().equals(p.getId())).count();
+            long approved = subscriptionRepository.findAll().stream().filter(s -> s.getPolicy().getId().equals(p.getId()) && (s.getStatus() == SubscriptionStatus.APPROVED || s.getStatus() == SubscriptionStatus.ACTIVE)).count();
+            if (total > 0) {
+                Map<String, Object> perf = new HashMap<>();
+                perf.put("name", p.getPolicyName());
+                perf.put("rate", (approved * 100) / total);
+                performanceList.add(perf);
+            }
+        }
+        analytics.put("underwritingPerformance", performanceList);
 
         return ResponseEntity.ok(analytics);
     }

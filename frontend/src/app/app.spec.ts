@@ -1,10 +1,7 @@
-import 'zone.js';
-import 'zone.js/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { provideRouter } from '@angular/router';
 import { LoadingService } from './core/services/loading.service';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 describe('App', () => {
   let component: App;
@@ -15,7 +12,7 @@ describe('App', () => {
       imports: [App],
       providers: [
         provideRouter([]),
-        { provide: LoadingService, useValue: { isLoading: vi.fn().mockReturnValue(false) } }
+        { provide: LoadingService, useValue: { isLoading: jasmine.createSpy().and.returnValue(false) } }
       ]
     }).compileComponents();
 

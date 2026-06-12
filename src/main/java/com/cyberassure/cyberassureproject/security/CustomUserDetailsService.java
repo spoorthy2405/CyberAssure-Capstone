@@ -7,9 +7,9 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.*;
 import org.springframework.stereotype.Service;
 
-import java.util.Collections;
 import java.util.List;
 
+//This is where our ROLE_CUSTOMER or ROLE_UNDERWRITER is stored, allowing the @PreAuthorize("hasRole('ADMIN')") annotations to work.
 @Service
 @RequiredArgsConstructor
 public class CustomUserDetailsService implements UserDetailsService {

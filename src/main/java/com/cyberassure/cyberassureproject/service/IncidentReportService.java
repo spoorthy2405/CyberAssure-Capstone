@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,14 +38,14 @@ public class IncidentReportService {
                                 .findById(request.getSubscriptionId())
                                 .orElseThrow(() -> new ResourceNotFoundException(
                                                 "No subscription found with ID: " + request.getSubscriptionId()
-                                                + ". Please ensure your policy is active before reporting an incident."));
+                                                                + ". Please ensure your policy is active before reporting an incident."));
 
                 // Only ACTIVE subscriptions can raise incident reports
                 if (subscription.getStatus() != SubscriptionStatus.APPROVED
                                 && subscription.getStatus() != SubscriptionStatus.ACTIVE) {
                         throw new PolicyNotActiveException(
-                                "Your policy subscription is currently '" + subscription.getStatus()
-                                + "'. Incident reports can only be filed under an ACTIVE policy.");
+                                        "Your policy subscription is currently '" + subscription.getStatus()
+                                                        + "'. Incident reports can only be filed under an ACTIVE policy.");
                 }
 
                 List<String> savedPaths = new ArrayList<>();
@@ -55,12 +54,12 @@ public class IncidentReportService {
                         String uploadDir = projectRoot + "/uploads/incidents/" + customer.getUserId();
                         java.nio.file.Path dir = java.nio.file.Paths.get(uploadDir).toAbsolutePath().normalize();
                         if (!java.nio.file.Files.exists(dir)) {
-                            try {
-                                java.nio.file.Files.createDirectories(dir);
-                            } catch (IOException e) {
-                                throw new ResourceNotFoundException(
-                                        "Failed to create upload directory for incident documents. Please try again.");
-                            }
+                                try {
+                                        java.nio.file.Files.createDirectories(dir);
+                                } catch (IOException e) {
+                                        throw new ResourceNotFoundException(
+                                                        "Failed to create upload directory for incident documents. Please try again.");
+                                }
                         }
 
                         for (MultipartFile file : files) {
@@ -69,17 +68,20 @@ public class IncidentReportService {
                                                 String originalFilename = file.getOriginalFilename();
                                                 String extension = "";
                                                 if (originalFilename != null && originalFilename.contains(".")) {
-                                                        extension = originalFilename.substring(originalFilename.lastIndexOf("."));
+                                                        extension = originalFilename
+                                                                        .substring(originalFilename.lastIndexOf("."));
                                                 }
                                                 String fileName = UUID.randomUUID().toString() + extension;
                                                 java.nio.file.Path target = dir.resolve(fileName);
                                                 java.nio.file.Files.copy(file.getInputStream(), target,
                                                                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                                                savedPaths.add("uploads/incidents/" + customer.getUserId() + "/" + fileName);
+                                                savedPaths.add("uploads/incidents/" + customer.getUserId() + "/"
+                                                                + fileName);
                                         } catch (IOException e) {
                                                 throw new ResourceNotFoundException(
-                                                        "Failed to store document '" + file.getOriginalFilename()
-                                                        + "'. Please check file format and try again.");
+                                                                "Failed to store document '"
+                                                                                + file.getOriginalFilename()
+                                                                                + "'. Please check file format and try again.");
                                         }
                                 }
                         }

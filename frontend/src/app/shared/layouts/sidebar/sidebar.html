@@ -1,70 +1,134 @@
-<div class="w-64 bg-[#0B1220] border-r border-slate-800 flex flex-col h-full font-sans tracking-wide">
+<!-- MOBILE OVERLAY -->
+<div *ngIf="uiService.isSidebarOpen()" 
+     (click)="uiService.closeSidebar()"
+     class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[90] lg:hidden animate-fade-in">
+</div>
 
-    <div routerLink="/"
-        class="p-6 flex items-center gap-4 text-white font-bold text-xl mb-6 cursor-pointer hover:opacity-80 transition-opacity">
-        <div
-            class="bg-blue-600 w-9 h-9 rounded-sm flex items-center justify-center font-bold text-base shadow-sm">
-            CA
+<div [class.translate-x-0]="uiService.isSidebarOpen()"
+     [class.-translate-x-full]="!uiService.isSidebarOpen()"
+     class="fixed inset-y-0 left-0 w-72 bg-[#0B1220] border-r border-slate-800 flex flex-col h-full font-sans tracking-wide z-[100] transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:z-auto lg:w-64">
+
+    <div class="p-6 flex items-center justify-between lg:justify-start gap-4 text-white font-bold text-xl mb-6">
+        <div routerLink="/" (click)="uiService.closeSidebar()" class="flex items-center gap-4 cursor-pointer hover:opacity-80 transition-opacity">
+            <div class="bg-blue-600 w-9 h-9 rounded-sm flex items-center justify-center font-bold text-base shadow-sm">
+                CA
+            </div>
+            <span class="tracking-tight">CyberAssure</span>
         </div>
-        <span class="tracking-tight">CyberAssure</span>
+        
+        <!-- MOBILE CLOSE BUTTON -->
+        <button (click)="uiService.closeSidebar()" class="lg:hidden p-2 text-slate-400 hover:text-white transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
     </div>
 
     <nav class="flex-1 px-3 space-y-1.5 overflow-y-auto custom-scrollbar text-sm font-medium">
 
-        <a routerLink="/admin/dashboard" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
-            [routerLinkActiveOptions]="{exact: true}"
+        <!-- ADMIN LINKS -->
+        <ng-container *ngIf="userRole() === 'ROLE_ADMIN'">
+            <a routerLink="/admin/dashboard" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
+                [routerLinkActiveOptions]="{exact: true}" (click)="uiService.closeSidebar()"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
+                Dashboard Overview
+            </a>
+
+            <a routerLink="/admin/staff" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
+                (click)="uiService.closeSidebar()"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
+                Staff Management
+            </a>
+
+            <a routerLink="/admin/underwriters" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
+                (click)="uiService.closeSidebar()"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent pl-8">
+                Underwriters
+            </a>
+
+            <a routerLink="/admin/claims-officers"
+                routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500" (click)="uiService.closeSidebar()"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent pl-8">
+                Claims Officers
+            </a>
+
+            <a routerLink="/admin/customers" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
+                (click)="uiService.closeSidebar()"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
+                Customers Directory
+            </a>
+
+            <a routerLink="/admin/policies" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
+                (click)="uiService.closeSidebar()"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
+                Policy Catalog
+            </a>
+
+            <a routerLink="/admin/claims" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
+                (click)="uiService.closeSidebar()"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
+                Claims Register
+            </a>
+
+            <a routerLink="/admin/subscriptions" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
+                (click)="uiService.closeSidebar()"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
+                Policy Applications
+            </a>
+
+            <a routerLink="/admin/risk-monitoring"
+                routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500" (click)="uiService.closeSidebar()"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
+                Risk Monitoring
+            </a>
+
+            <a routerLink="/admin/analytics" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
+                (click)="uiService.closeSidebar()"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
+                Analytics & Reports
+            </a>
+        </ng-container>
+
+        <!-- UNDERWRITER LINKS -->
+        <ng-container *ngIf="userRole() === 'ROLE_UNDERWRITER'">
+            <a routerLink="/underwriter/dashboard" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
+                (click)="uiService.closeSidebar()"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
+                Review Queue
+            </a>
+            <a routerLink="/underwriter/decisions" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
+                (click)="uiService.closeSidebar()"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
+                My Decisions
+            </a>
+        </ng-container>
+
+        <!-- CLAIMS OFFICER LINKS -->
+        <ng-container *ngIf="userRole() === 'ROLE_CLAIMS_OFFICER'">
+            <a routerLink="/claims/queue" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
+                (click)="uiService.closeSidebar()"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
+                Assigned Claims
+            </a>
+            <a routerLink="/claims/decisions" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
+                (click)="uiService.closeSidebar()"
+                class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
+                Claim History
+            </a>
+        </ng-container>
+
+        <!-- COMMON PROFILE LINK -->
+        <div class="pt-4 pb-2 px-4 text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] border-t border-slate-800/50 mt-4">
+            Account Settings
+        </div>
+        <a [routerLink]="basePath() + '/profile'" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
+            (click)="uiService.closeSidebar()"
             class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
-            Dashboard Overview
-        </a>
-
-        <a routerLink="/admin/staff" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
-            class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
-            Staff Management
-        </a>
-
-        <a routerLink="/admin/underwriters" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
-            class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent pl-8">
-            Underwriters
-        </a>
-
-        <a routerLink="/admin/claims-officers"
-            routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
-            class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent pl-8">
-            Claims Officers
-        </a>
-
-        <a routerLink="/admin/customers" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
-            class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
-            Customers Directory
-        </a>
-
-        <a routerLink="/admin/policies" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
-            class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
-            Policy Catalog
-        </a>
-
-        <a routerLink="/admin/claims" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
-            class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
-            Claims Register
-        </a>
-
-        <a routerLink="/admin/subscriptions" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
-            class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
-            Policy Applications
-        </a>
-
-        <a routerLink="/admin/risk-monitoring"
-            routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
-            class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
-            Risk Monitoring
-        </a>
-
-        <a routerLink="/admin/analytics" routerLinkActive="bg-slate-800/80 text-white border-l-4 border-blue-500"
-            class="flex items-center gap-3 px-4 py-3 rounded-lg text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 transition-all border-l-4 border-transparent">
-            Analytics & Reports
+            Profile & Security
         </a>
 
     </nav>
+
 
     <div class="p-4 border-t border-slate-800 font-medium">
         <button (click)="logout()"

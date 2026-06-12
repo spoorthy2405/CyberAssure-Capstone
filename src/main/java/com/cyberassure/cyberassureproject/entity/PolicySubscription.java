@@ -2,6 +2,7 @@ package com.cyberassure.cyberassureproject.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import com.fasterxml.jackson.annotation.JsonFormat;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -34,8 +35,12 @@ public class PolicySubscription {
     private BigDecimal calculatedPremium;
     @Enumerated(EnumType.STRING)
     private SubscriptionStatus status;
+    @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate startDate;
+    @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate endDate;
+    @Builder.Default
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt = LocalDateTime.now();
     @ManyToOne
     @JoinColumn(name = "approved_by")
@@ -45,6 +50,7 @@ public class PolicySubscription {
     @JoinColumn(name = "assigned_underwriter_id")
     private User assignedUnderwriter;
 
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime approvedAt;
     @Column(length = 2000)
     private String rejectionReason;
@@ -61,4 +67,7 @@ public class PolicySubscription {
     private BigDecimal deductible;
     @Column(length = 2000)
     private String exclusions;
+
+    @Column(columnDefinition = "TEXT")
+    private String aiDocSummaries;
 }

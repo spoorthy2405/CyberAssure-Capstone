@@ -4,17 +4,20 @@ import { RouterModule, Router, NavigationEnd } from '@angular/router';
 import { ClaimsService } from '../services/claims.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, startWith, switchMap, catchError, of } from 'rxjs';
+import { UiService } from '../../../core/services/ui.service';
+import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-claims-dashboard',
   standalone: true,
-  imports: [RouterModule],
+  imports: [RouterModule, CommonModule],
   templateUrl: './claims-dashboard.html'
 })
 export class ClaimsDashboard {
 
   private service = inject(ClaimsService);
   private router = inject(Router);
+  public uiService = inject(UiService);
 
   userName = '';
   userInitial = 'C';

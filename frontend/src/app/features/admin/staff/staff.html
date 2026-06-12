@@ -1,14 +1,18 @@
 <div class="space-y-6">
 
-  <div class="flex items-center justify-between">
-    <h1 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-emerald-400">Staff
-    Management</h1>
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <h1 class="text-2xl md:text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-emerald-400">Staff Management</h1>
     <button (click)="toggleForm()"
-      class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg font-medium shadow-lg shadow-blue-500/30 transition-all flex items-center gap-2">
+      class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-lg font-medium shadow-lg shadow-blue-500/30 transition-all flex items-center justify-center gap-2">
       @if (!showForm()) {
-        <span>+ Create Staff</span>
-      }
-      @if (showForm()) {
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+        </svg>
+        <span>Add Staff</span>
+      } @else {
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
         <span>Close Form</span>
       }
     </button>
@@ -95,20 +99,22 @@
           }
 
           <!-- STAFF TABLE -->
-          <div class="bg-slate-800/60 p-6 rounded-2xl border border-slate-700/50 shadow-lg backdrop-blur-md">
-            <div class="flex justify-between items-center mb-6">
+          <div class="bg-slate-800/60 p-4 md:p-6 rounded-2xl border border-slate-700/50 shadow-lg backdrop-blur-md">
+            <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-6">
               <h3 class="text-lg font-bold text-white">Staff Directory</h3>
-              <div class="flex gap-2">
-                <input type="text" placeholder="Search staff..." (input)="onSearchChange($event)"
-                  class="bg-slate-900/50 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-blue-500 transition-all">
-                  <select (change)="onRoleFilterChange($event)"
-                    class="bg-slate-900/50 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-300 focus:outline-none focus:border-blue-500 transition-all [&>option]:bg-slate-800">
-                    <option value="ALL">All Roles</option>
-                    <option value="UNDERWRITER">Underwriters</option>
-                    <option value="CLAIMS_OFFICER">Claims Officers</option>
-                  </select>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <div class="relative flex-1">
+                  <input type="text" placeholder="Search staff..." (input)="onSearchChange($event)"
+                    class="w-full sm:w-64 bg-slate-900/50 border border-slate-700 rounded-lg pl-3 pr-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 transition-all">
                 </div>
+                <select (change)="onRoleFilterChange($event)"
+                  class="bg-slate-900/50 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-300 focus:outline-none focus:border-blue-500 transition-all [&>option]:bg-slate-800">
+                  <option value="ALL">All Roles</option>
+                  <option value="UNDERWRITER">Underwriters</option>
+                  <option value="CLAIMS_OFFICER">Claims Officers</option>
+                </select>
               </div>
+            </div>
 
               <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm whitespace-nowrap">
@@ -162,7 +168,7 @@
               </div>
 
               <div class="flex items-center justify-between mt-6 pt-4 border-t border-slate-700/50 text-sm text-slate-400">
-                <span>Showing {{displayedStaff().length > 0 ? ((currentPage() - 1) * pageSize) + 1 : 0}} to {{((currentPage() - 1) * pageSize) + displayedStaff().length}} of {{totalFilteredMebersLength()}} entries</span>
+                <span>Showing {{displayedStaff().length > 0 ? ((currentPage() - 1) * pageSize) + 1 : 0}} to {{((currentPage() - 1) * pageSize) + displayedStaff().length}} of {{totalFilteredMembersLength()}} entries</span>
                 <div class="flex gap-2">
                   <button (click)="prevPage()" [disabled]="currentPage() === 1"
                   class="px-3 py-1 rounded border border-slate-700 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>

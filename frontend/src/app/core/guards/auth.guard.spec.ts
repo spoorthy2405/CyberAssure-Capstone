@@ -3,7 +3,6 @@ import { Router } from '@angular/router';
 import { authGuard } from './auth.guard';
 import { AuthService } from '../services/auth.service';
 import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 describe('authGuard', () => {
   let authServiceMock: any;
@@ -11,11 +10,11 @@ describe('authGuard', () => {
 
   beforeEach(() => {
     authServiceMock = {
-      isLoggedIn: vi.fn(),
-      getRole: vi.fn(),
+      isLoggedIn: jasmine.createSpy('isLoggedIn'),
+      getRole: jasmine.createSpy('getRole'),
     };
     routerMock = {
-      navigate: vi.fn(),
+      navigate: jasmine.createSpy('navigate'),
     };
 
     TestBed.configureTestingModule({
@@ -31,28 +30,28 @@ describe('authGuard', () => {
   };
 
   it('should return true if user is logged in and no roles required', () => {
-    authServiceMock.isLoggedIn.mockReturnValue(true);
+    authServiceMock.isLoggedIn.and.returnValue(true);
     const result = runGuard({ data: {} });
     expect(result).toBe(true);
   });
 
   it('should navigate to /login and return false if user is not logged in', () => {
-    authServiceMock.isLoggedIn.mockReturnValue(false);
+    authServiceMock.isLoggedIn.and.returnValue(false);
     const result = runGuard();
     expect(result).toBe(false);
     expect(routerMock.navigate).toHaveBeenCalledWith(['/login']);
   });
 
   it('should return true if user has required role', () => {
-    authServiceMock.isLoggedIn.mockReturnValue(true);
-    authServiceMock.getRole.mockReturnValue('ROLE_ADMIN');
+    authServiceMock.isLoggedIn.and.returnValue(true);
+    authServiceMock.getRole.and.returnValue('ROLE_ADMIN');
     const result = runGuard({ data: { roles: ['ROLE_ADMIN'] } });
     expect(result).toBe(true);
   });
 
   it('should navigate to / and return false if user does not have required role', () => {
-    authServiceMock.isLoggedIn.mockReturnValue(true);
-    authServiceMock.getRole.mockReturnValue('ROLE_CUSTOMER');
+    authServiceMock.isLoggedIn.and.returnValue(true);
+    authServiceMock.getRole.and.returnValue('ROLE_CUSTOMER');
     const result = runGuard({ data: { roles: ['ROLE_ADMIN'] } });
     expect(result).toBe(false);
     expect(routerMock.navigate).toHaveBeenCalledWith(['/']);

@@ -39,17 +39,22 @@ class RiskAssessmentRepositoryTest {
 
     @Test
     void findTopByCustomerOrderByCreatedAtDesc_returnsLatest() {
-        RiskAssessment older = riskAssessmentRepository.save(
+        RiskAssessment olderRecord = riskAssessmentRepository.save(
                 RiskAssessment.builder().customer(testCustomer).riskScore(40).build());
-        // small sleep to ensure different createdAt
-        RiskAssessment newer = riskAssessmentRepository.save(
-                RiskAssessment.builder().customer(testCustomer).riskScore(70).build());
+        
+        // Small delay to ensure timestamp difference
+        try { Thread.sleep(100); } catch (InterruptedException e) {}
 
+        RiskAssessment newerRecord = riskAssessmentRepository.save(
+                RiskAssessment.builder().customer(testCustomer).riskScore(70).build());
+        
         Optional<RiskAssessment> found = riskAssessmentRepository
                 .findTopByCustomerOrderByCreatedAtDesc(testCustomer);
+        
         assertTrue(found.isPresent());
-        // Both have similar timestamps; we just verify one is present
-        assertNotNull(found.get().getRiskScore());
+        assertEquals(70, found.get().getRiskScore(), "Should return the record with the latest timestamp");
+        assertEquals(newerRecord.getId(), found.get().getId());
+        assertNotEquals(olderRecord.getId(), found.get().getId());
     }
 
     @Test

@@ -1,6 +1,6 @@
 #FileLock
-#Tue Mar 17 22:01:13 IST 2026
+#Fri Jun 12 21:05:50 IST 2026
 hostName=Spoorthy
-id=19cfca3193469dcb83a93f4c1dcf80b56bfe6ac0124
+id=19ebc79ab505cafdb1d0d60d23f5194d19d615e69f0
 method=file
-server=10.45.130.33\:56176
+server=192.168.1.106\:62506

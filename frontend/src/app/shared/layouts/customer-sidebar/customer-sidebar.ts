@@ -1,18 +1,30 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
+import { UiService } from '../../../core/services/ui.service';
+import { CommonModule } from '@angular/common';
+
 
 @Component({
     selector: 'app-customer-sidebar',
     standalone: true,
-    imports: [RouterLink, RouterLinkActive],
+    imports: [RouterLink, RouterLinkActive, CommonModule],
     templateUrl: './customer-sidebar.html'
 })
 export class CustomerSidebar {
-    constructor(private authService: AuthService) { }
+    private confirmService = inject(ConfirmService);
+    private authService = inject(AuthService);
+    public uiService = inject(UiService);
     logout() {
-        if (confirm('Are you sure you want to log out?')) {
-            this.authService.logout();
-        }
+        this.confirmService.confirm({
+            title: 'Log Out',
+            message: 'Are you sure you want to log out?',
+            type: 'warning'
+        }).subscribe(res => {
+            if (res) {
+                this.authService.logout();
+            }
+        });
     }
 }

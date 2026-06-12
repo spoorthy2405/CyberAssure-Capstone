@@ -130,17 +130,17 @@ class ClaimRepositoryTest {
     }
 
     @Test
-    void sumClaimAmountByCustomerAndStatusSince_returnsCorrectSum() {
+    void sumSettlementAmountByCustomerAndStatusInSince_returnsCorrectSum() {
         IncidentReport incident = buildIncident();
         claimRepository.save(Claim.builder().customer(testCustomer).incident(incident)
-                .status(ClaimStatus.APPROVED).claimAmount(BigDecimal.valueOf(100))
+                .status(ClaimStatus.SETTLED).settlementAmount(BigDecimal.valueOf(100))
                 .filedAt(LocalDateTime.now()).build());
         claimRepository.save(Claim.builder().customer(testCustomer).incident(incident)
-                .status(ClaimStatus.APPROVED).claimAmount(BigDecimal.valueOf(50))
+                .status(ClaimStatus.SETTLED).settlementAmount(BigDecimal.valueOf(50))
                 .filedAt(LocalDateTime.now()).build());
 
-        BigDecimal sum = claimRepository.sumClaimAmountByCustomerAndStatusSince(
-                testCustomer, ClaimStatus.APPROVED, LocalDateTime.now().minusDays(1));
+        BigDecimal sum = claimRepository.sumSettlementAmountByCustomerAndStatusInSince(
+                testCustomer, List.of(ClaimStatus.SETTLED), LocalDateTime.now().minusDays(1));
         assertEquals(0, BigDecimal.valueOf(150).compareTo(sum));
     }
 }

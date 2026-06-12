@@ -13,4 +13,5 @@ export interface IncidentReportDto {
     status?: string;
     rejectionReason?: string;
     reviewedBy?: UserDto;
+    documentPaths?: string[];
 }

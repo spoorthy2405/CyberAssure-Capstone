@@ -42,5 +42,6 @@ public class RiskAssessment {
     @Column(length = 2000)
     private String proofDocumentPaths;
 
+    @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
 }

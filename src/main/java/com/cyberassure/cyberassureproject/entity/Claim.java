@@ -3,6 +3,7 @@ package com.cyberassure.cyberassureproject.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonFormat;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -41,14 +42,17 @@ public class Claim {
         private String claimDescription;
         // --------------------------------------------
 
+        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
         private LocalDateTime filedAt;
 
+        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
         private LocalDateTime reviewedAt;
 
         @ManyToOne
         @JsonIgnoreProperties({ "passwordHash", "role", "createdAt", "updatedAt", "accountStatus", "companyWebsite",
                         "companyAddress", "registrationNumber", "annualRevenue", "companySize", "phoneNumber" })
         private User customer;
+        // many claims one user
 
         @ManyToOne
         @JsonIgnoreProperties({ "passwordHash", "role", "createdAt", "updatedAt", "accountStatus", "companyWebsite",

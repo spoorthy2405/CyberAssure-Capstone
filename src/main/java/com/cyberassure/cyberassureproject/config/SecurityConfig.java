@@ -29,7 +29,7 @@ public class SecurityConfig {
 
                 http
                                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                                .csrf(csrf -> csrf.disable())
+                                .csrf(csrf -> csrf.disable())// We disable this because we use JWT (Json Web Tokens).
 
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -39,6 +39,8 @@ public class SecurityConfig {
                                                 // Public endpoints — no token required
                                                 .requestMatchers(
                                                                 "/api/v1/auth/**",
+                                                                "/api/chatbot/**",
+                                                                "/api/reports/**",
                                                                 "/error", // needed so exception handlers work
                                                                 "/swagger-ui/**",
                                                                 "/v3/api-docs/**",

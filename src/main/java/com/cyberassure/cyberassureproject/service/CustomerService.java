@@ -23,6 +23,7 @@ public class CustomerService {
     private final RiskAssessmentRepository riskAssessmentRepository;
     private final PolicySubscriptionRepository policySubscriptionRepository;
     private final ClaimRepository claimRepository;
+    private final com.cyberassure.cyberassureproject.repository.RoleRepository roleRepository;
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("MMM d, yyyy");
 
@@ -54,53 +55,68 @@ public class CustomerService {
         String uwExclusions = null;
         String rejectionReason = null;
         try {
-            // First check if customer has any ACTIVE policy
-            List<PolicySubscription> active = policySubscriptionRepository
+            // Check for ALL active or approved policies to aggregate stats
+            List<PolicySubscription> activeSubs = policySubscriptionRepository
                     .findByCustomerAndStatus(user, SubscriptionStatus.ACTIVE);
+            List<PolicySubscription> approvedSubs = policySubscriptionRepository
+                    .findByCustomerAndStatus(user, SubscriptionStatus.APPROVED);
+            
+            List<PolicySubscription> allValid = new java.util.ArrayList<>();
+            allValid.addAll(activeSubs);
+            allValid.addAll(approvedSubs);
 
-            if (active.isEmpty()) {
-                // Fallback to APPROVED if not yet active
-                active = policySubscriptionRepository
-                        .findByCustomerAndStatus(user, SubscriptionStatus.APPROVED);
-            }
+            if (!allValid.isEmpty()) {
+                subscriptionStatus = allValid.get(0).getStatus().name();
+                if (activeSubs.size() > 0 && approvedSubs.size() > 0) {
+                   subscriptionStatus = "ACTIVE"; // If they have both, show active status
+                }
+                
+                BigDecimal sumCoverage = BigDecimal.ZERO;
+                java.util.List<String> policyNames = new java.util.ArrayList<>();
+                
+                for (PolicySubscription sub : allValid) {
+                    BigDecimal subCoverage = safe(sub.getCoverageAmount() != null ? sub.getCoverageAmount()
+                            : (sub.getPolicy() != null ? sub.getPolicy().getCoverageLimit() : BigDecimal.ZERO));
+                    sumCoverage = sumCoverage.add(subCoverage);
+                    if (sub.getPolicy() != null) {
+                        policyNames.add(sub.getPolicy().getPolicyName());
+                    }
+                }
+                
+                totalCoverage = sumCoverage;
+                policyName = policyNames.size() > 1 ? "Multiple Active Policies (" + policyNames.size() + ")" : 
+                             (policyNames.isEmpty() ? "No Policy Name" : policyNames.get(0));
+                
+                // For other details, we'll use the most recent/relevant one for display
+                PolicySubscription primary = allValid.get(0);
+                policyId = "CA-" + primary.getId();
 
-            if (!active.isEmpty()) {
-                PolicySubscription sub = active.get(0);
-                subscriptionStatus = sub.getStatus().name(); // Will be ACTIVE or APPROVED
-
-                if (sub.getPolicy() != null) {
-                    totalCoverage = safe(sub.getCoverageAmount() != null ? sub.getCoverageAmount()
-                            : sub.getPolicy().getCoverageLimit());
-                    policyName = sub.getPolicy().getPolicyName();
-                    policyId = "CA-" + sub.getId();
+                if (primary.getApprovedBy() != null && primary.getApprovedBy().getFullName() != null) {
+                    assignedUnderwriter = primary.getApprovedBy().getFullName();
                 }
 
-                if (sub.getApprovedBy() != null && sub.getApprovedBy().getFullName() != null) {
-                    assignedUnderwriter = sub.getApprovedBy().getFullName();
+                if (primary.getStartDate() != null) {
+                    policyStartDate = primary.getStartDate().format(DATE_FMT);
                 }
 
-                if (sub.getStartDate() != null) {
-                    policyStartDate = sub.getStartDate().format(DATE_FMT);
-                }
-
-                if (sub.getEndDate() != null) {
-                    policyEndDate = sub.getEndDate().format(DATE_FMT);
+                if (primary.getEndDate() != null) {
+                    policyEndDate = primary.getEndDate().format(DATE_FMT);
                     daysToRenewal = (int) java.time.temporal.ChronoUnit.DAYS
-                            .between(LocalDate.now(), sub.getEndDate());
+                            .between(LocalDate.now(), primary.getEndDate());
                 }
 
-                // Populate underwriter plan details
-                uwRiskScore = sub.getRiskScore();
+                // Populate underwriter plan details from primary
+                uwRiskScore = primary.getRiskScore();
                 if (uwRiskScore != null) {
                     uwRiskLevel = uwRiskScore <= 40 ? "LOW" : (uwRiskScore <= 70 ? "MEDIUM" : "HIGH");
                 }
-                uwPremium = sub.getCalculatedPremium();
-                uwCoverage = sub.getCoverageAmount();
-                uwTenure = sub.getTenureMonths();
-                uwNotes = sub.getUnderwriterNotes();
-                uwPolicyLimit = sub.getPolicyLimit();
-                uwDeductible = sub.getDeductible();
-                uwExclusions = sub.getExclusions();
+                uwPremium = primary.getCalculatedPremium();
+                uwCoverage = primary.getCoverageAmount();
+                uwTenure = primary.getTenureMonths();
+                uwNotes = primary.getUnderwriterNotes();
+                uwPolicyLimit = primary.getPolicyLimit();
+                uwDeductible = primary.getDeductible();
+                uwExclusions = primary.getExclusions();
 
             } else {
                 List<PolicySubscription> rejected = policySubscriptionRepository
@@ -153,11 +169,16 @@ public class CustomerService {
         long activeClaims = 0;
         BigDecimal claimedYearly = BigDecimal.ZERO;
         try {
-            activeClaims = claimRepository.countByCustomerAndStatus(user, ClaimStatus.PENDING);
+            // Include PENDING, UNDER_INVESTIGATION, and APPROVED in the active count
+            activeClaims = claimRepository.countByCustomerAndStatusIn(user, 
+                List.of(ClaimStatus.PENDING, ClaimStatus.UNDER_INVESTIGATION, ClaimStatus.APPROVED));
+            
             LocalDateTime yearStart = LocalDateTime.now().withDayOfYear(1)
                     .withHour(0).withMinute(0).withSecond(0);
+            
+            // For dollar amount, we sum SETTLED claims actually paid out
             BigDecimal sum = claimRepository
-                    .sumClaimAmountByCustomerAndStatusSince(user, ClaimStatus.APPROVED, yearStart);
+                    .sumSettlementAmountByCustomerAndStatusInSince(user, List.of(ClaimStatus.SETTLED), yearStart);
             if (sum != null)
                 claimedYearly = sum;
         } catch (Exception e) {
@@ -191,6 +212,7 @@ public class CustomerService {
                 .exclusions(uwExclusions)
                 .rejectionReason(rejectionReason)
                 .build();
+
     }
 
     // ============================================================
@@ -275,7 +297,37 @@ public class CustomerService {
                 .status(SubscriptionStatus.PENDING)
                 .createdAt(LocalDateTime.now())
                 .build();
-        policySubscriptionRepository.save(subscription);
+        subscription = policySubscriptionRepository.save(subscription);
+
+        // ====== AUTO-ASSIGN UNDERWRITER (Round-Robin) ======
+        try {
+            var uwRole = roleRepository.findByRoleName("ROLE_UNDERWRITER");
+            if (uwRole.isPresent()) {
+                List<com.cyberassure.cyberassureproject.entity.User> underwriters = userRepository.findAll().stream()
+                        .filter(u -> u.getRole().getRoleName().equals("ROLE_UNDERWRITER"))
+                        .filter(u -> "ACTIVE".equals(u.getAccountStatus()))
+                        .toList();
+
+                if (!underwriters.isEmpty()) {
+                    // Pick underwriter with fewest PENDING assignments (load-balancing)
+                    com.cyberassure.cyberassureproject.entity.User bestUw = underwriters.get(0);
+                    long minCount = Long.MAX_VALUE;
+                    for (var uw : underwriters) {
+                        long count = policySubscriptionRepository
+                                .countByAssignedUnderwriterAndStatus(uw, SubscriptionStatus.PENDING);
+                        if (count < minCount) {
+                            minCount = count;
+                            bestUw = uw;
+                        }
+                    }
+                    subscription.setAssignedUnderwriter(bestUw);
+                    policySubscriptionRepository.save(subscription);
+                }
+            }
+        } catch (Exception e) {
+            // Non-critical: if auto-assignment fails, admin can assign manually
+            System.err.println("[Auto-Assign] Failed to auto-assign underwriter: " + e.getMessage());
+        }
     }
 
     private BigDecimal safe(BigDecimal val) {

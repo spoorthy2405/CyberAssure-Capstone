@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 import java.security.Key;
 import java.util.Date;
 
+//his file manages the JWT (JSON Web Token). A JWT has three parts: Header, Payload, and Signature.
+//creates token and verify their signature
 @Service
 public class JwtService {
 

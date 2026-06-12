@@ -2,6 +2,8 @@ import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminApiService } from '../services/admin.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 @Component({
   selector: 'app-staff',
@@ -13,6 +15,8 @@ export class Staff {
 
   private fb = inject(FormBuilder);
   private adminApi = inject(AdminApiService);
+  private notificationService = inject(NotificationService);
+  private confirmService = inject(ConfirmService);
 
   showForm = signal(false);
   staffMembers = signal<any[]>([]);
@@ -65,7 +69,7 @@ export class Staff {
     return Math.max(1, Math.ceil(count / this.pageSize));
   });
 
-  totalFilteredMebersLength = computed(() =>
+  totalFilteredMembersLength = computed(() =>
     this.staffMembers().filter(staff => {
       const matchesSearch =
         staff.fullName.toLowerCase().includes(this.searchTerm().toLowerCase()) ||
@@ -121,17 +125,20 @@ export class Staff {
   }
 
   deactivateStaff(staff: any) {
-    if (confirm(`Are you sure you want to toggle the status for ${staff.fullName}?`)) {
-      this.adminApi.deactivateStaff(staff.userId).subscribe({
-        next: () => this.fetchStaff(),
-        error: (err) => console.error('Error deactivating staff', err)
-      });
-    }
+    this.confirmService.confirm({
+      title: 'Toggle Status',
+      message: `Are you sure you want to toggle the status for ${staff.fullName}?`,
+      type: 'warning'
+    }).subscribe(res => {
+      if (res) {
+        this.adminApi.deactivateStaff(staff.userId).subscribe({
+          next: () => this.fetchStaff(),
+          error: (err) => console.error('Error deactivating staff', err)
+        });
+      }
+    });
   }
 
-  viewProfile(staff: any) {
-    alert('Navigating to full profile view for ' + staff.fullName + '... (To be implemented)');
-  }
 
   submitNewStaff() {
     if (this.staffForm.invalid) {

@@ -31,6 +31,7 @@ export class AdminDashboard {
     return {
       totalCustomers: data?.totalCustomers ?? 0,
       totalPolicies: data?.totalPolicies ?? 0,
+      approvedPolicies: data?.approvedPolicies ?? 0,
       totalUnderwriters: data?.totalUnderwriters ?? 0,
       totalClaimsOfficers: data?.totalClaimsOfficers ?? 0,
       totalClaims: data?.totalClaims ?? 0,

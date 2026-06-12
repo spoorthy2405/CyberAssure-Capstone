@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { CustomerService } from '../services/customer.service';
+import { NotificationService } from '../../../core/services/notification.service';
 
 @Component({
     standalone: true,
@@ -10,13 +11,14 @@ import { CustomerService } from '../services/customer.service';
 })
 export class RiskAssessment {
 
+    private notificationService = inject(NotificationService);
     data: any = {};
 
-    constructor(private service: CustomerService) { }
+    private service = inject(CustomerService);
 
     submit() {
         this.service.createRisk(this.data).subscribe(() => {
-            alert("Risk Assessment Submitted");
+            this.notificationService.showSuccess("Risk Assessment Submitted");
         });
     }
 

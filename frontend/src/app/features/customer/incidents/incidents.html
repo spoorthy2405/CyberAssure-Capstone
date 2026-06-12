@@ -59,15 +59,15 @@
               </tr>
             </thead>
             <tbody>
-              @for (inc of incidents(); track inc) {
+              @for (inc of incidents(); track (inc.id || $index)) {
                 <tr class="border-b border-slate-700/50 hover:bg-slate-700/20 transition">
-                  <td class="py-4 pr-4 font-mono text-blue-400 font-bold">#{{ inc.id }}</td>
-                  <td class="py-4 pr-4 font-bold text-white">{{ inc.incidentType }}</td>
-                  <td class="py-4 pr-4 text-slate-400">{{ inc.reportedAt | date:'mediumDate' }}</td>
-                  <td class="py-4 pr-4 text-amber-400 font-bold">₹{{ inc.estimatedLossAmount | number }}</td>
+                  <td class="py-4 pr-4 font-mono text-blue-700 font-bold">#{{ inc.id }}</td>
+                  <td class="py-4 pr-4 font-bold text-slate-800">{{ inc.incidentType || 'Unspecified Incident' }}</td>
+                  <td class="py-4 pr-4 text-slate-600">{{ (parseDate(inc.reportedAt) | date:'mediumDate') || 'N/A' }}</td>
+                  <td class="py-4 pr-4 text-amber-700 font-bold">₹{{ (inc.estimatedLossAmount | number) || '0' }}</td>
                   <td class="py-4 pr-4">
                     @if (inc.documentPaths?.length > 0) {
-                      <span class="text-blue-400 text-sm font-medium">{{
+                      <span class="text-blue-700 text-sm font-medium">{{
                       inc.documentPaths.length }} file(s)</span>
                     }
                     @if (!inc.documentPaths?.length) {
@@ -76,7 +76,9 @@
                   </td>
                   <td class="py-4 pr-4">
                     <span [ngClass]="getStatusColor(inc.status)"
-                    class="border text-xs font-bold px-3 py-1.5 rounded-full">{{ inc.status }}</span>
+                      class="px-2 py-1 rounded-full text-xs font-medium border">
+                      {{ (inc.status && inc.status.trim() ? inc.status : 'REPORTED').toUpperCase() }}
+                    </span>
                   </td>
                   <td class="py-4">
                     <button [routerLink]="['/customer/claims']" [queryParams]="{ openModal: 'true', incidentId: inc.id }"
